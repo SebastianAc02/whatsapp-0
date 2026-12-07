@@ -12,14 +12,14 @@ class ConectarRequest extends FormRequest
     public function rules(): array
     {
         return ['numero' => ['required', 'string', 'max:30', function (string $campo, mixed $valor, Closure $falla) {
-            if (Telefono::normalizar((string) $valor) === null) {
-                $falla('Escribe tu número de WhatsApp con indicativo, por ejemplo 57 310 123 4567.');
+            if (Telefono::normalizar((string) $valor, (string) config('envios.pais')) === null) {
+                $falla(Telefono::error((string) $valor));
             }
         }]];
     }
 
     public function numero(): string
     {
-        return (string) Telefono::normalizar((string) $this->validated('numero'));
+        return (string) Telefono::normalizar((string) $this->validated('numero'), (string) config('envios.pais'));
     }
 }

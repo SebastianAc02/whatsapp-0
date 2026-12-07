@@ -22,7 +22,7 @@ Abre el navegador para entrar o crear la cuenta. Todo lo demás lo puede correr 
 
 ## 2. Crear el proyecto y los tres servicios
 
-Desde `la raíz del repo`:
+Desde la raíz del repo:
 
 ```
 railway init --name whatsapp-0
@@ -68,6 +68,7 @@ railway variable set --service evolution --skip-deploys \
   CACHE_REDIS_ENABLED=false \
   CACHE_LOCAL_ENABLED=true \
   DEL_INSTANCE=false \
+  'CONFIG_SESSION_PHONE_CLIENT=w0 Seguimientos' \
   LOG_LEVEL=ERROR,WARN \
   LOG_BAILEYS=error
 ```
@@ -122,6 +123,7 @@ railway variable set --service app --skip-deploys \
 | `EVOLUTION_KEY` | Referencia a la clave de Evolution: una sola fuente |
 | `EVOLUTION_WEBHOOK_BASE` | Dominio privado de la propia app, `http://app.railway.internal:8080`. Es la base del webhook que la app le registra a Evolution |
 | `PORT` | Fijo en 8080 para que el webhook interno sepa a qué puerto llamar |
+| `EVOLUTION_DISPOSITIVO` | Opcional. Por defecto `w0 Seguimientos`. Es el nombre que la pantalla de desconexión le dice al dueño que busque en Dispositivos vinculados; tiene que ser igual a `CONFIG_SESSION_PHONE_CLIENT` de Evolution |
 
 Las comillas simples en las líneas con `${{...}}` son a propósito: la shell no debe tocarlas, Railway las resuelve.
 

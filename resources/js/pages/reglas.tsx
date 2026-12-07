@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Vacio } from '@/components/w0/vacio';
 import AppLayout from '@/layouts/app-layout';
-import { corta, fecha, resultadosEvento } from '@/lib/formato';
+import { corta, fecha, queLePaso, resultadosEvento } from '@/lib/formato';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Inbox, ListChecks, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -62,7 +62,7 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                     </Button>
                 ) : (
                     <Button>
-                        <Plus /> Nueva regla
+                        <Plus /> Nuevo
                     </Button>
                 )}
             </DialogTrigger>
@@ -77,11 +77,13 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>{regla ? 'Editar regla' : 'Nueva regla'}</DialogTitle>
-                        <DialogDescription>Cuando llega este evento, sale esta plantilla después de la demora, dentro del horario.</DialogDescription>
+                        <DialogTitle>{regla ? 'Editar mensaje automático' : 'Nuevo mensaje automático'}</DialogTitle>
+                        <DialogDescription>
+                            Cuando pasa esto con un contacto, le sale este texto después de la espera, dentro del horario.
+                        </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">
-                        <Label htmlFor="evento">Evento</Label>
+                        <Label htmlFor="evento">Cuando pasa</Label>
                         <Input
                             id="evento"
                             placeholder="dos_llamadas_sin_respuesta"
@@ -91,7 +93,7 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                         <InputError message={form.errors.evento} />
                     </div>
                     <div className="grid gap-2">
-                        <Label>Plantilla</Label>
+                        <Label>Texto</Label>
                         <Select
                             value={form.data.plantilla_id ? String(form.data.plantilla_id) : 'ninguna'}
                             onValueChange={(v) => form.setData('plantilla_id', v === 'ninguna' ? null : Number(v))}
@@ -100,7 +102,7 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="ninguna">Sin plantilla</SelectItem>
+                                <SelectItem value="ninguna">Sin texto</SelectItem>
                                 {plantillas.map((p) => (
                                     <SelectItem key={p.id} value={String(p.id)}>
                                         {p.nombre} v{p.version}
@@ -111,7 +113,7 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                         <InputError message={form.errors.plantilla_id} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="demora">Demora en minutos</Label>
+                        <Label htmlFor="demora">Espera en minutos</Label>
                         <Input
                             id="demora"
                             type="number"
@@ -124,7 +126,7 @@ function FormRegla({ regla, plantillas }: { regla?: Regla; plantillas: Props['pl
                     <div className="flex items-center gap-3">
                         <Switch id="activa" checked={form.data.activa} onCheckedChange={(v) => form.setData('activa', v)} />
                         <Label htmlFor="activa" className="m-0">
-                            Activa
+                            Prendido
                         </Label>
                     </div>
                     <DialogFooter>
@@ -147,9 +149,16 @@ export default function Reglas({ reglas, plantillas, eventos }: Props) {
         );
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Reglas', href: '/reglas' }]}>
-            <Head title="Reglas" />
-            <div className="flex justify-end">
+        <AppLayout breadcrumbs={[{ title: 'Mensajes automáticos', href: '/reglas' }]}>
+            <Head title="Mensajes automáticos" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground text-sm">
+                    Lo que sale solo cuando pasa algo con un contacto. Los textos se editan en{' '}
+                    <Link href="/plantillas" className="text-foreground underline">
+                        Textos
+                    </Link>
+                    .
+                </p>
                 <FormRegla plantillas={plantillas} />
             </div>
             <Card className="py-0">
@@ -157,8 +166,8 @@ export default function Reglas({ reglas, plantillas, eventos }: Props) {
                     {reglas.length === 0 ? (
                         <Vacio
                             icono={ListChecks}
-                            titulo="Sin reglas"
-                            detalle="Crea una con Nueva regla: cuando llega un evento, sale una plantilla después de la demora."
+                            titulo="Sin mensajes automáticos"
+                            detalle="Crea uno con Nuevo: cuando pasa algo con un contacto, le sale un texto después de la espera."
                         />
                     ) : (
                         <>
@@ -166,17 +175,19 @@ export default function Reglas({ reglas, plantillas, eventos }: Props) {
                                 {reglas.map((r) => (
                                     <li key={r.id} className="flex items-center gap-3 p-4">
                                         <div className="min-w-0 flex-1">
-                                            <div className="truncate text-sm font-medium">{r.evento}</div>
+                                            <div className="truncate text-sm font-medium">{queLePaso(r.evento)}</div>
                                             <div className="text-muted-foreground text-xs">
-                                                {r.plantilla ?? 'Sin plantilla'} · <span className="tabular-nums">{demora(r.demora_minutos)}</span>
+                                                {r.plantilla ?? 'Sin texto'} · <span className="tabular-nums">{demora(r.demora_minutos)}</span>
                                             </div>
                                         </div>
-                                        <Switch
-                                            checked={r.activa}
-                                            disabled={!r.plantilla_id}
-                                            onCheckedChange={(v) => alternar(r, v)}
-                                            aria-label="Activa"
-                                        />
+                                        <label className="flex size-10 shrink-0 items-center justify-center">
+                                            <Switch
+                                                checked={r.activa}
+                                                disabled={!r.plantilla_id}
+                                                onCheckedChange={(v) => alternar(r, v)}
+                                                aria-label="Prendido"
+                                            />
+                                        </label>
                                         <FormRegla regla={r} plantillas={plantillas} />
                                     </li>
                                 ))}
@@ -184,18 +195,18 @@ export default function Reglas({ reglas, plantillas, eventos }: Props) {
                             <Table className="hidden sm:table">
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Evento</TableHead>
-                                        <TableHead>Plantilla</TableHead>
+                                        <TableHead>Cuando pasa</TableHead>
+                                        <TableHead>Texto</TableHead>
                                         <TableHead>Cuándo sale</TableHead>
-                                        <TableHead>Activa</TableHead>
+                                        <TableHead>Prendido</TableHead>
                                         <TableHead className="text-right" />
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {reglas.map((r) => (
                                         <TableRow key={r.id}>
-                                            <TableCell className="font-medium">{r.evento}</TableCell>
-                                            <TableCell>{r.plantilla ?? <span className="text-muted-foreground">Sin plantilla</span>}</TableCell>
+                                            <TableCell className="font-medium">{queLePaso(r.evento)}</TableCell>
+                                            <TableCell>{r.plantilla ?? <span className="text-muted-foreground">Sin texto</span>}</TableCell>
                                             <TableCell className="tabular-nums">{demora(r.demora_minutos)}</TableCell>
                                             <TableCell>
                                                 <Switch checked={r.activa} disabled={!r.plantilla_id} onCheckedChange={(v) => alternar(r, v)} />
@@ -214,47 +225,74 @@ export default function Reglas({ reglas, plantillas, eventos }: Props) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Eventos recibidos</CardTitle>
-                    <CardDescription>Los últimos 30, con o sin regla. Sirve para ver qué llega antes de decidir qué automatizar.</CardDescription>
+                    <CardTitle className="text-base">Lo último que se anotó</CardTitle>
+                    <CardDescription>
+                        Lo que pasó con tus contactos, tenga o no mensaje automático. Sirve para decidir qué más automatizar.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="px-0">
                     {eventos.length === 0 ? (
                         <Vacio
                             icono={Inbox}
-                            titulo="Sin eventos recibidos"
-                            detalle="Llegan por la API con el token de Mis datos, o con Disparar desde la ficha de un contacto."
+                            titulo="Nada anotado todavía"
+                            detalle="Llega cuando marcas a alguien en una lista de hoy o cuando otro sistema lo manda con el token de Mis datos."
                         />
                     ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Cuándo</TableHead>
-                                    <TableHead>Evento</TableHead>
-                                    <TableHead>Contacto</TableHead>
-                                    <TableHead className="hidden sm:table-cell">Fuente</TableHead>
-                                    <TableHead className="hidden md:table-cell">Resultado</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
+                        <>
+                            <ul className="divide-y sm:hidden">
                                 {eventos.map((e) => (
-                                    <TableRow key={e.id}>
-                                        <TableCell className="whitespace-nowrap tabular-nums" title={fecha(e.en)}>
-                                            {corta(e.en)}
-                                        </TableCell>
-                                        <TableCell>{e.evento}</TableCell>
-                                        <TableCell>
+                                    <li key={e.id} className="grid gap-0.5 px-4 py-3">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium">{queLePaso(e.evento)}</span>
+                                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums" title={fecha(e.en)}>
+                                                {corta(e.en)}
+                                            </span>
+                                        </div>
+                                        <div className="text-muted-foreground truncate text-xs">
                                             {e.contacto_id ? (
-                                                <Link href={`/contactos/${e.contacto_id}`}>{e.contacto ?? 'Sin nombre'}</Link>
+                                                <Link href={`/contactos/${e.contacto_id}`} className="text-foreground">
+                                                    {e.contacto ?? 'Sin nombre'}
+                                                </Link>
                                             ) : (
-                                                <span className="text-muted-foreground">Fuera de la lista</span>
+                                                'Fuera de la lista'
                                             )}
-                                        </TableCell>
-                                        <TableCell className="hidden sm:table-cell">{e.fuente}</TableCell>
-                                        <TableCell className="hidden md:table-cell">{resultadosEvento[e.resultado] ?? e.resultado}</TableCell>
-                                    </TableRow>
+                                            {' · '}
+                                            {resultadosEvento[e.resultado] ?? e.resultado}
+                                        </div>
+                                    </li>
                                 ))}
-                            </TableBody>
-                        </Table>
+                            </ul>
+                            <Table className="hidden sm:table">
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Cuándo</TableHead>
+                                        <TableHead>Qué pasó</TableHead>
+                                        <TableHead>Contacto</TableHead>
+                                        <TableHead>Fuente</TableHead>
+                                        <TableHead className="hidden md:table-cell">Resultado</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {eventos.map((e) => (
+                                        <TableRow key={e.id}>
+                                            <TableCell className="whitespace-nowrap tabular-nums" title={fecha(e.en)}>
+                                                {corta(e.en)}
+                                            </TableCell>
+                                            <TableCell>{queLePaso(e.evento)}</TableCell>
+                                            <TableCell>
+                                                {e.contacto_id ? (
+                                                    <Link href={`/contactos/${e.contacto_id}`}>{e.contacto ?? 'Sin nombre'}</Link>
+                                                ) : (
+                                                    <span className="text-muted-foreground">Fuera de la lista</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell>{e.fuente}</TableCell>
+                                            <TableCell className="hidden md:table-cell">{resultadosEvento[e.resultado] ?? e.resultado}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </>
                     )}
                 </CardContent>
             </Card>

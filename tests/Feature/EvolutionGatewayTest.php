@@ -74,3 +74,20 @@ it('lee el estado de conexión del webhook', function () {
     expect($this->gw->leerConexion(fixture('connection-update.json')))->toBe(EstadoConexion::Conectado)
         ->and($this->gw->leerWebhook(fixture('connection-update.json')))->toBeNull();
 });
+
+it('pregunta el perfil con whatsappNumbers y lee existe y nombre', function () {
+    Http::fake(['evolution.test/chat/whatsappNumbers/*' => Http::sequence()
+        ->push([['exists' => true, 'jid' => '573105551234@s.whatsapp.net', 'number' => '573105551234', 'name' => 'Juan Gómez']])
+        ->push([['exists' => true, 'jid' => '573105551234@s.whatsapp.net', 'number' => '573105551234']])
+        ->push([['exists' => false, 'jid' => '573105550000@s.whatsapp.net', 'number' => '573105550000']]),
+    ]);
+
+    $conNombre = $this->gw->perfil($this->espacio, '573105551234');
+    $sinNombre = $this->gw->perfil($this->espacio, '573105551234');
+    $sinWhatsApp = $this->gw->perfil($this->espacio, '573105550000');
+
+    expect($conNombre->tieneWhatsApp)->toBeTrue()->and($conNombre->nombre)->toBe('Juan Gómez')
+        ->and($sinNombre->nombre)->toBeNull()
+        ->and($sinWhatsApp->tieneWhatsApp)->toBeFalse();
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/chat/whatsappNumbers/w0-573101234567') && $r['numbers'] === ['573105551234']);
+});

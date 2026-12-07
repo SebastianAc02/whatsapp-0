@@ -15,7 +15,7 @@ class PlantillaFactory extends Factory
         return [
             'nombre' => 'Paso 3',
             'version' => 1,
-            'texto' => '[Nombre], te escribo de nuevo. ¿Te puedo llamar ahora?',
+            'texto' => '{nombre}, te escribo de nuevo. ¿Te puedo llamar ahora?',
             'activa' => true,
         ];
     }

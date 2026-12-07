@@ -5,8 +5,11 @@ namespace App\Acciones;
 use App\Casts\Telefono;
 use App\Dominio\HorarioEnvio;
 use App\Dominio\PlantillaRedactor;
+use App\Enums\EstadoCampana;
 use App\Enums\EstadoProgramado;
+use App\Enums\TipoLista;
 use App\Models\Bitacora;
+use App\Models\CampanaContacto;
 use App\Models\Contacto;
 use App\Models\Espacio;
 use App\Models\EventoRecibido;
@@ -15,7 +18,8 @@ use App\Models\Regla;
 use Carbon\CarbonImmutable;
 
 /**
- * La única puerta de eventos. Un evento siempre se guarda (salvo repetido); si tiene regla, programa un mensaje.
+ * La única puerta de eventos. Un evento siempre se guarda (salvo repetido). Si el contacto está en una lista del día
+ * de ese evento, sale el texto de la lista de inmediato; si no, y hay regla, programa el mensaje de la regla.
  * De un teléfono fuera de la lista no se guarda el número.
  */
 class RecibirEvento
@@ -31,6 +35,22 @@ class RecibirEvento
         $contacto = $normalizado === null ? null : Contacto::with('cuenta')->firstWhere('telefono', $normalizado);
         if ($contacto === null) {
             return $this->guardar($base, null, 'sin_contacto');
+        }
+
+        $enLista = $this->enListaDeHoy($evento, $contacto);
+        if ($enLista !== null) {
+            if ($contacto->cuenta->estado->frena()) {
+                return $this->guardar($base, $contacto, 'frenado');
+            }
+            $zona = Espacio::actual()->zona_horaria ?? (string) config('envios.zona_horaria');
+            // Sale en el minuto siguiente; los 10 segundos dejan tiempo para "Deshacer" antes de que el comando lo tome.
+            $saleA = HorarioEnvio::siguienteApertura(CarbonImmutable::now()->addSeconds(10), $zona);
+            $programado = CrearCampana::programar($enLista->campana, $contacto, $enLista->campana->plantilla_a, $saleA);
+            $enLista->update(['programado_id' => $programado->id]);
+            $guardado = $this->guardar($base, $contacto, 'programado');
+            Bitacora::anotar('programado_creado', ['contacto_id' => $contacto->id], ['programado_id' => $programado->id, 'campana_id' => $enLista->campana_id]);
+
+            return $guardado;
         }
 
         $regla = Regla::with('plantilla')->where('evento', $evento)->where('activa', true)->whereNotNull('plantilla_id')->first();
@@ -60,6 +80,23 @@ class RecibirEvento
         Bitacora::anotar('programado_creado', ['contacto_id' => $contacto->id], ['programado_id' => $programado->id, 'regla_id' => $regla->id]);
 
         return $guardado;
+    }
+
+    /**
+     * Si el contacto está en una lista del día que manda con este evento y todavía no le salió nada,
+     * el mensaje es el de esa lista y sale de inmediato, en vez del de la regla.
+     */
+    private function enListaDeHoy(string $evento, Contacto $contacto): ?CampanaContacto
+    {
+        $tipo = TipoLista::deEvento($evento);
+        if ($tipo === null) {
+            return null;
+        }
+
+        return CampanaContacto::with('campana')->where('contacto_id', $contacto->id)
+            ->whereNull('programado_id')->whereNull('enviado_en')
+            ->whereHas('campana', fn ($q) => $q->where('tipo', $tipo)->where('estado', EstadoCampana::Activa))
+            ->latest('id')->first();
     }
 
     /** @param array{evento: string, fuente: string, id_externo: string|null} $base */

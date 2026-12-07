@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Acciones\Conectar;
+use App\Acciones\Desconectar;
 use App\Http\Requests\ConectarRequest;
 use App\Models\Espacio;
 use App\WhatsApp\EstadoConexion;
@@ -47,7 +48,7 @@ class ConexionController extends Controller
         $request->session()->forget(['conectando_id', 'requiere_codigo', 'codigo_enviado']);
         $request->session()->put('espacio_id', $espacio->id);
 
-        return redirect('/contactos');
+        return redirect('/');
     }
 
     /** Pantalla "Conectar" dentro de la app: estado del número y QR si se cayó la sesión. */
@@ -59,8 +60,22 @@ class ConexionController extends Controller
         return Inertia::render('conexion', [
             'estado' => $estado->value,
             'qr' => $estado === EstadoConexion::Conectado ? null : $gateway->conectar($espacio),
-            'webhook' => url('/webhook/'.$espacio->instancia),
+            'numero' => $espacio->numero,
         ]);
+    }
+
+    public function desconectar(Request $request, Desconectar $desconectar): RedirectResponse
+    {
+        $desconectar->handle(Espacio::actual() ?? abort(404), $request->boolean('borrar'));
+        $request->session()->invalidate();
+
+        return redirect('/desconectado');
+    }
+
+    /** Pantalla final: lo que falta cerrar del lado del celular. */
+    public function desconectado(): Response
+    {
+        return Inertia::render('desconectado', ['dispositivo' => config('services.evolution.dispositivo')]);
     }
 
     public function salir(Request $request): RedirectResponse

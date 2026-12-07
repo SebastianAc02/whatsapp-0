@@ -20,13 +20,13 @@ class ReglaController extends Controller
     {
         Regla::create($request->validated());
 
-        return back()->with('ok', 'Regla creada.');
+        return back()->with('ok', 'Mensaje automático creado.');
     }
 
     public function update(ReglaRequest $request, Regla $regla): RedirectResponse
     {
         $regla->update($request->validated());
 
-        return back()->with('ok', 'Regla guardada.');
+        return back()->with('ok', 'Mensaje automático guardado.');
     }
 }

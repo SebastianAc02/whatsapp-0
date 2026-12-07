@@ -23,6 +23,9 @@ interface WhatsAppGateway
     /** @return list<MensajeEntrante> */
     public function historial(Espacio $e, string $telefono, int $limite = 50): array;
 
+    /** Pregunta en el momento si el número tiene WhatsApp y, si se conoce, su nombre de perfil. */
+    public function perfil(Espacio $e, string $telefono): PerfilWhatsApp;
+
     /** Cierra la sesión y borra la instancia. */
     public function cerrar(Espacio $e): void;
 }

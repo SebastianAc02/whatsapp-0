@@ -1,6 +1,6 @@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { activo, navMas, navPrincipal } from '@/components/w0/navegacion';
-import { SelectorTema } from '@/components/w0/tema';
+import { activo, navCelular, navMasCelular } from '@/components/w0/navegacion';
+import { ListaTema } from '@/components/w0/tema';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -10,9 +10,11 @@ import { useState } from 'react';
 /** Navegación fija abajo, solo por debajo de 640 px. */
 export function BarraInferior() {
     const page = usePage<SharedData>();
-    const { espacio, gateway } = page.props;
+    const { espacio, gateway, inteligencia } = page.props;
+    const principales = navCelular(inteligencia);
+    const mas = navMasCelular(inteligencia);
     const [abierto, setAbierto] = useState(false);
-    const enMas = navMas.some((i) => activo(i.url, page.url));
+    const enMas = mas.some((i) => activo(i, page.url));
 
     const claseItem = (on: boolean) =>
         cn(
@@ -26,8 +28,8 @@ export function BarraInferior() {
             aria-label="Navegación principal"
         >
             <div className="flex h-14 items-stretch">
-                {navPrincipal.map((item) => {
-                    const on = activo(item.url, page.url);
+                {principales.map((item) => {
+                    const on = activo(item, page.url);
                     return (
                         <Link key={item.url} href={item.url} prefetch className={claseItem(on)} aria-current={on ? 'page' : undefined}>
                             {item.icon && <item.icon className="size-5" />}
@@ -49,23 +51,25 @@ export function BarraInferior() {
                             </SheetDescription>
                         </SheetHeader>
                         <div className="grid gap-1 px-4">
-                            {navMas.map((item) => (
+                            {mas.map((item) => (
                                 <Link
                                     key={item.url}
                                     href={item.url}
                                     onClick={() => setAbierto(false)}
                                     className={cn(
                                         'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm',
-                                        activo(item.url, page.url) ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted',
+                                        activo(item, page.url) ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted',
                                     )}
                                 >
                                     {item.icon && <item.icon className="size-4" />}
                                     {item.title}
                                 </Link>
                             ))}
-                            <div className="mt-3 grid gap-2 border-t px-1 pt-4">
-                                <span className="text-muted-foreground text-xs">Tema</span>
-                                <SelectorTema />
+                            <div className="mt-3 grid gap-1 border-t pt-3">
+                                <span className="text-muted-foreground px-3 text-xs">Tema</span>
+                                <div className="px-2">
+                                    <ListaTema />
+                                </div>
                             </div>
                             <button
                                 type="button"

@@ -11,9 +11,6 @@ use Carbon\CarbonImmutable;
  */
 class RitmoCampana
 {
-    /** Tope del intervalo máximo, para que un envío siempre quepa en la ventana del día. */
-    public const MAXIMO_MINUTOS = 240;
-
     /**
      * @param  bool  $primeroYa  el primero sale en $desde si está dentro del horario (al crear o reanudar)
      * @return list<CarbonImmutable>

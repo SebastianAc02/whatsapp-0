@@ -6,13 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AgregarNumero } from '@/components/w0/agregar-numero';
 import { AvatarContacto } from '@/components/w0/avatar-contacto';
+import { type Lista } from '@/components/w0/campana';
 import { EstadoCuentaBadge } from '@/components/w0/estado-badge';
 import { SubirLista } from '@/components/w0/subir-lista';
 import { Vacio } from '@/components/w0/vacio';
 import AppLayout from '@/layouts/app-layout';
 import { cuando, estadosCuenta, fecha } from '@/lib/formato';
 import { Head, Link, router } from '@inertiajs/react';
-import { Clock, Search, Users } from 'lucide-react';
+import { Clock, Search, Send, Users } from 'lucide-react';
 import { useState } from 'react';
 
 interface Fila {
@@ -29,6 +30,7 @@ interface Fila {
 interface Props {
     contactos: { data: Fila[]; total: number; links: { url: string | null; label: string; active: boolean }[] };
     filtros: { q: string; estado: string };
+    enviadas: Lista[];
 }
 
 function UltimoMensaje({ c }: { c: Fila }) {
@@ -63,7 +65,7 @@ function Pendientes({ n }: { n: number }) {
     );
 }
 
-export default function Contactos({ contactos, filtros }: Props) {
+export default function Contactos({ contactos, filtros, enviadas }: Props) {
     const [q, setQ] = useState(filtros.q);
     const filtrar = (cambios: Partial<Props['filtros']>) =>
         router.get('/contactos', { ...filtros, q, ...cambios }, { preserveState: true, replace: true });
@@ -103,6 +105,11 @@ export default function Contactos({ contactos, filtros }: Props) {
                 </Select>
                 <SubirLista />
                 <AgregarNumero />
+                <Button asChild>
+                    <Link href="/listas/nueva">
+                        <Send /> Escribirle a una lista
+                    </Link>
+                </Button>
             </div>
 
             <Card className="py-0">
@@ -228,6 +235,19 @@ export default function Contactos({ contactos, filtros }: Props) {
                         </Button>
                     ))}
                 </div>
+            )}
+            {enviadas.length > 0 && (
+                <section className="grid gap-2">
+                    <h2 className="text-sm font-medium">Listas enviadas</h2>
+                    <ul className="grid gap-2">
+                        {enviadas.map((l) => (
+                            <li key={l.id} className="rounded-md border p-3 text-sm">
+                                <span className="font-medium">{l.nombre}</span>
+                                {l.estado === 'cancelada' && <span className="text-muted-foreground"> (cancelada)</span>}: {l.resultado}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
         </AppLayout>
     );

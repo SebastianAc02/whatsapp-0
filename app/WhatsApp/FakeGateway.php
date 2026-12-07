@@ -30,6 +30,9 @@ class FakeGateway implements WhatsAppGateway
 
     public int $fallas = 0;
 
+    /** @var list<string> */
+    public array $perfilesPedidos = [];
+
     public function conectar(Espacio $e): string
     {
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#fff"/>'
@@ -60,6 +63,14 @@ class FakeGateway implements WhatsAppGateway
         $this->historialPedido[] = $telefono;
 
         return array_values(array_filter($this->historialFalso, fn (MensajeEntrante $m) => $m->telefono === $telefono));
+    }
+
+    /** Ejemplo: un número que termina en 0000 no tiene WhatsApp; los demás traen un nombre de muestra. */
+    public function perfil(Espacio $e, string $telefono): PerfilWhatsApp
+    {
+        $this->perfilesPedidos[] = $telefono;
+
+        return str_ends_with($telefono, '0000') ? new PerfilWhatsApp(false) : new PerfilWhatsApp(true, 'Juan Gómez');
     }
 
     public function cerrar(Espacio $e): void

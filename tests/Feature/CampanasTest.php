@@ -15,9 +15,9 @@ use App\WhatsApp\MensajeEntrante;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 
-function csvCampana(array $filas): UploadedFile
+function csvCampana(array $filas, string $nombre = 'lista.csv'): UploadedFile
 {
-    return UploadedFile::fake()->createWithContent('lista.csv', "empresa,telefono,ciudad,departamento\n".implode("\n", $filas));
+    return UploadedFile::fake()->createWithContent($nombre, "empresa,telefono,ciudad,departamento\n".implode("\n", $filas));
 }
 
 function filasCampana(int $n): array
@@ -27,11 +27,12 @@ function filasCampana(int $n): array
 
 function crearCampana(array $filas, array $datos = []): Campana
 {
-    entrarA(test()->espacio)->post('/campanas', array_merge([
-        'nombre' => 'PBX diciembre', 'plantilla_a' => 'Hola, ¿me regalas el número del gerente de {empresa}?',
-        'plantilla_b' => 'Buenas, busco al gerente de {empresa} en {ciudad}.', 'intervalo_min' => 10, 'intervalo_max' => 20,
-        'archivo' => csvCampana($filas),
-    ], $datos))->assertRedirect();
+    entrarA(test()->espacio)->post('/listas', array_merge([
+        'tipo' => 'pbx', 'fuente' => 'csv',
+        'plantilla_a' => 'Hola, ¿me regalas el número del gerente de {empresa}?',
+        'plantilla_b' => 'Buenas, busco al gerente de {empresa} en {ciudad}.', 'ritmo' => 'normal',
+        'archivo' => csvCampana($filas, $datos['archivo_nombre'] ?? 'PBX diciembre.csv'),
+    ], array_diff_key($datos, ['archivo_nombre' => 1])))->assertRedirect()->assertSessionHasNoErrors();
 
     return Campana::latest('id')->firstOrFail();
 }
@@ -58,14 +59,14 @@ it('crea la campaña, mete los contactos a la lista y reparte A/B balanceado', f
 
 it('rechaza filas con su motivo: teléfono inválido, repetido y en otra campaña activa', function () {
     crearCampana(['Vieja,3109999999,Cali,Valle']);
-    $c = crearCampana(['Uno,3101111111,Cali,Valle', 'Dos,hola,Cali,Valle', 'Tres,310 111 1111,Cali,Valle', 'Cuatro,3109999999,Cali,Valle', ',3102222222,Cali,Valle'], ['nombre' => 'Nueva']);
+    $c = crearCampana(['Uno,3101111111,Cali,Valle', 'Dos,hola,Cali,Valle', 'Tres,310 111 1111,Cali,Valle', 'Cuatro,3109999999,Cali,Valle', ',3102222222,Cali,Valle'], ['archivo_nombre' => 'nueva.csv']);
 
     $motivos = collect($c->rechazadas)->pluck('motivo', 'fila');
     expect($c->contactos()->count())->toBe(1)
-        ->and($motivos[2])->toBe('Teléfono inválido')
+        ->and($motivos[2])->toBe('No tiene números.')
         ->and($motivos[3])->toContain('repetido')
         ->and($motivos[4])->toContain('PBX diciembre')
-        ->and($motivos[5])->toBe('Falta la empresa');
+        ->and($motivos[5])->toBe('Falta la empresa (los textos de PBX la usan)');
 });
 
 it('si a la fila le falta el dato que pide la plantilla, queda en FaltaDato', function () {
@@ -109,19 +110,19 @@ it('si el contacto escribe antes de su turno, su envío se cancela', function ()
 
 it('pausar frena los envíos y reanudar los retoma', function () {
     $c = crearCampana(filasCampana(2));
-    entrarA($this->espacio)->post("/campanas/{$c->id}/pausar")->assertRedirect();
+    entrarA($this->espacio)->post("/listas/{$c->id}/pausar")->assertRedirect();
 
     $this->artisan('envios:programados');
     expect(Toque::count())->toBe(0);
 
-    entrarA($this->espacio)->post("/campanas/{$c->id}/reanudar")->assertRedirect();
+    entrarA($this->espacio)->post("/listas/{$c->id}/reanudar")->assertRedirect();
     $this->artisan('envios:programados');
     expect(Toque::count())->toBe(1);
 });
 
 it('cancelar deja los pendientes cancelados', function () {
     $c = crearCampana(filasCampana(3));
-    entrarA($this->espacio)->post("/campanas/{$c->id}/cancelar")->assertRedirect();
+    entrarA($this->espacio)->post("/listas/{$c->id}/cancelar")->assertRedirect();
 
     expect(Programado::where('campana_id', $c->id)->where('estado', EstadoProgramado::Cancelado)->count())->toBe(3)
         ->and($c->fresh()->estado)->toBe(EstadoCampana::Cancelada);
@@ -165,26 +166,38 @@ it('detecta el número en la respuesta y la corrección manual manda', function 
     entrante($cc->contacto, 'el gerente es Juan, 310.123.4567');
     expect($cc->fresh()->numero)->toBe('3101234567')->and($cc->fresh()->dioNumero())->toBeTrue();
 
-    entrarA($this->espacio)->post("/campanas/contactos/{$cc->id}/numero", ['dio' => false])->assertRedirect();
+    entrarA($this->espacio)->post("/listas/contactos/{$cc->id}/numero", ['dio' => false])->assertRedirect();
     expect($cc->fresh()->dioNumero())->toBeFalse();
 
-    $detalle = app(ResultadoCampana::class)->detalle($c->fresh());
-    $v = collect($detalle['variantes'])->firstWhere('variante', $cc->variante);
-    expect($v['respondieron'])->toBe(1)->and($v['dieron_numero'])->toBe(0)->and($v['muestra_chica'])->toBeTrue();
+    $lista = app(ResultadoCampana::class)->listas(false)[0];
+    expect($lista['resultado'])->toContain('0 de 1 dieron número')->and($lista['numeros'])->toHaveCount(0);
 });
 
-it('dice cuál gana solo con 10 o más enviados por plantilla y 10 puntos de diferencia', function () {
-    $v = fn ($var, $env, $num) => ['variante' => $var, 'enviados' => $env, 'dieron_numero' => $num, 'muestra_chica' => $env < 10];
+it('el resultado va en una frase y dice cuál gana solo con 10 o más envíos y 10 puntos de diferencia', function () {
+    $t = fn ($v, $env, $num) => ['variante' => $v, 'enviados' => $env, 'dieron_numero' => $num];
 
-    expect(ResultadoCampana::ganadora([$v('A', 9, 9), $v('B', 20, 0)]))->toBeNull()
-        ->and(ResultadoCampana::ganadora([$v('A', 20, 5), $v('B', 20, 4)]))->toBeNull()
-        ->and(ResultadoCampana::ganadora([$v('A', 20, 3), $v('B', 20, 9)]))->toContain('plantilla B')->toContain('9 de 20');
+    expect(ResultadoCampana::frase([$t('A', 40, 5), $t('B', 9, 9)]))->toBe('Texto 1: 5 de 40 dieron número. Texto 2: 9 de 9 dieron número. Aún pocos envíos para comparar.')
+        ->and(ResultadoCampana::frase([$t('A', 20, 5), $t('B', 20, 4)]))->not->toContain('ganando')
+        ->and(ResultadoCampana::frase([$t('A', 20, 3), $t('B', 20, 9)]))->toContain('Va ganando el texto 2')->toContain('no un test estadístico');
 });
 
-it('muestra la lista, el detalle y el CSV de ejemplo', function () {
-    $c = crearCampana(filasCampana(4));
+it('con un solo texto todos reciben el texto 1', function () {
+    $c = crearCampana(filasCampana(5), ['plantilla_b' => '']);
 
-    entrarA($this->espacio)->get('/campanas')->assertOk();
-    entrarA($this->espacio)->get("/campanas/{$c->id}")->assertOk();
-    expect(entrarA($this->espacio)->get('/campanas/ejemplo.csv')->assertOk()->streamedContent())->toContain('empresa,telefono,ciudad,departamento');
+    expect(CampanaContacto::where('campana_id', $c->id)->where('variante', 'A')->count())->toBe(5);
+});
+
+it('revisar dice cuántos están listos y cuántos se descartan sin guardar nada', function () {
+    entrarA($this->espacio)->post('/listas/revisar', ['tipo' => 'pbx', 'fuente' => 'csv', 'archivo' => csvCampana(['Uno,3101111111,Cali,Valle', 'Dos,hola,Cali,Valle'])])
+        ->assertOk()->assertInertia(fn ($p) => $p->component('lista-nueva')->has('revision.listos', 1)->has('revision.descartados', 1)->has('revision.termina.normal'));
+
+    expect(Contacto::count())->toBe(0)->and(Campana::count())->toBe(0);
+});
+
+it('muestra el asistente, la lista en curso en Inicio y el CSV de ejemplo', function () {
+    crearCampana(filasCampana(4));
+
+    entrarA($this->espacio)->get('/listas/nueva')->assertOk();
+    expect(app(ResultadoCampana::class)->listas(true))->toHaveCount(1)
+        ->and(entrarA($this->espacio)->get('/listas/ejemplo.csv')->assertOk()->streamedContent())->toContain('empresa,nombre,telefono,ciudad,departamento');
 });

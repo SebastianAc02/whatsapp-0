@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Dominio\PlantillasBase;
 use Database\Factories\EspacioFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +40,7 @@ class Espacio extends Model
     }
 
     /**
-     * Las dos reglas de negocio.md nacen apagadas hasta que el vendedor elija su plantilla.
+     * Las dos reglas de negocio.md nacen apagadas, ya con su plantilla base, hasta que el vendedor las prenda.
      */
     public const REGLAS_INICIALES = ['dos_llamadas_sin_respuesta' => 60, 'paso_a_on_hold' => 1440];
 
@@ -56,6 +57,7 @@ class Espacio extends Model
         foreach (self::REGLAS_INICIALES as $evento => $demora) {
             Regla::create(['espacio_id' => $espacio->id, 'evento' => $evento, 'demora_minutos' => $demora, 'activa' => false]);
         }
+        PlantillasBase::completar($espacio->id);
 
         return $espacio;
     }

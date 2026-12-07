@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
  * Lee un CSV de contactos con separador coma o punto y coma.
  * Si la primera línea es un encabezado con nombres conocidos, las columnas se toman por nombre;
  * si no, en el orden empresa, nombre, telefono, ciudad, departamento.
- * Las filas se numeran desde 1 sin contar el encabezado.
+ * Las filas se numeran desde 1 sin contar el encabezado. Acepta UTF-8 y Latin-1.
  */
 class LectorCsv
 {
@@ -19,7 +19,12 @@ class LectorCsv
      */
     public static function filas(UploadedFile $f): array
     {
-        $lineas = preg_split('/\r\n|\r|\n/', ltrim((string) file_get_contents($f->getRealPath()), "\xEF\xBB\xBF")) ?: [];
+        $contenido = (string) file_get_contents($f->getRealPath());
+        // Excel en español guarda en Latin-1 (Windows-1252): se pasa a UTF-8 para no romper tildes ni la ñ.
+        if (! mb_check_encoding($contenido, 'UTF-8')) {
+            $contenido = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
+        }
+        $lineas = preg_split('/\r\n|\r|\n/', ltrim($contenido, "\xEF\xBB\xBF")) ?: [];
         $separador = substr_count($lineas[0] ?? '', ';') > substr_count($lineas[0] ?? '', ',') ? ';' : ',';
 
         $posiciones = array_flip(self::COLUMNAS);

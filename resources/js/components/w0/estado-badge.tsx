@@ -29,7 +29,7 @@ export function EstadoCuentaBadge({ estado }: { estado: string }) {
 /** Aviso informativo, no alerta: por eso va en gris neutro. */
 export function MuestraChica() {
     return (
-        <Badge variant="secondary" className="text-muted-foreground font-normal">
+        <Badge variant="secondary" className="text-muted-foreground shrink-0 font-normal whitespace-nowrap">
             Muestra chica
         </Badge>
     );

@@ -35,9 +35,7 @@ function EditarProgramado({ p, abierto, setAbierto }: { p: ProgramadoFila; abier
                     <DialogHeader>
                         <DialogTitle>{completar ? 'Completar programado' : 'Editar programado'}</DialogTitle>
                         <DialogDescription>
-                            {completar
-                                ? 'La plantilla necesita un dato que esta cuenta no tiene. Escribe el texto a mano.'
-                                : 'Se puede cambiar hasta que salga.'}
+                            {completar ? 'Al texto le falta un dato de este contacto. Escríbelo a mano.' : 'Se puede cambiar hasta que salga.'}
                         </DialogDescription>
                     </DialogHeader>
                     <Textarea rows={6} value={form.data.texto} onChange={(e) => form.setData('texto', e.target.value)} />
@@ -84,7 +82,7 @@ export function AccionesProgramado({ p, className }: { p: ProgramadoFila; classN
             )}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost" className="size-8" aria-label="Más acciones">
+                    <Button size="icon" variant="ghost" className="size-10 sm:size-8" aria-label="Más acciones">
                         <MoreHorizontal />
                     </Button>
                 </DropdownMenuTrigger>

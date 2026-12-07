@@ -39,6 +39,8 @@ return [
         'url' => env('EVOLUTION_URL', 'http://localhost:8080'),
         'key' => env('EVOLUTION_KEY'),
         'webhook_base' => env('EVOLUTION_WEBHOOK_BASE', env('APP_URL')),
+        // Nombre con que aparece en Dispositivos vinculados. Debe coincidir con CONFIG_SESSION_PHONE_CLIENT de Evolution.
+        'dispositivo' => env('EVOLUTION_DISPOSITIVO', 'w0 Seguimientos'),
     ],
 
 ];

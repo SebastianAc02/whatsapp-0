@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $enviado_en
  * @property string|null $numero
  * @property bool|null $dio_numero
+ * @property CarbonImmutable|null $created_at
  * @property-read Campana $campana
  * @property-read Contacto $contacto
  * @property-read Programado|null $programado
@@ -35,7 +36,7 @@ class CampanaContacto extends Model
 
     protected function casts(): array
     {
-        return ['orden' => 'integer', 'enviado_en' => 'immutable_datetime', 'dio_numero' => 'boolean'];
+        return ['orden' => 'integer', 'enviado_en' => 'immutable_datetime', 'dio_numero' => 'boolean', 'created_at' => 'immutable_datetime'];
     }
 
     public function dioNumero(): bool

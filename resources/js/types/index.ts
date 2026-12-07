@@ -10,6 +10,8 @@ export interface NavItem {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Otras rutas que marcan este ítem como activo. */
+    tambien?: string[];
 }
 
 export interface Espacio {
@@ -21,6 +23,7 @@ export interface SharedData {
     name: string;
     espacio: Espacio | null;
     gateway: 'fake' | 'evolution';
+    inteligencia: boolean;
     flash: { ok?: string | null; error?: string | null };
     [key: string]: unknown;
 }

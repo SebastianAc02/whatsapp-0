@@ -26,18 +26,26 @@ export function initializeTheme() {
     mediaQuery.addEventListener('change', handleSystemThemeChange);
 }
 
+const listeners = new Set<(mode: Appearance) => void>();
+
 export function useAppearance() {
     const [appearance, setAppearance] = useState<Appearance>('light');
 
+    // Todas las instancias del hook comparten el tema: al cambiarlo en un lugar, se entera el resto.
     const updateAppearance = (mode: Appearance) => {
-        setAppearance(mode);
         localStorage.setItem('appearance', mode);
         applyTheme(mode);
+        listeners.forEach((listener) => listener(mode));
     };
 
     useEffect(() => {
         const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
         setAppearance(savedAppearance || 'light');
+        listeners.add(setAppearance);
+
+        return () => {
+            listeners.delete(setAppearance);
+        };
     }, []);
 
     return { appearance, updateAppearance };

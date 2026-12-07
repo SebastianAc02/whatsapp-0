@@ -12,7 +12,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             asChild
-                            isActive={activo(item.url, page.url)}
+                            isActive={activo(item, page.url)}
                             tooltip={{ children: item.title }}
                             className="data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
                         >

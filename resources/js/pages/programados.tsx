@@ -7,7 +7,7 @@ import { EstadoProgramadoBadge } from '@/components/w0/estado-badge';
 import { AccionesProgramado } from '@/components/w0/programado';
 import { Vacio } from '@/components/w0/vacio';
 import AppLayout from '@/layouts/app-layout';
-import { corta, fecha } from '@/lib/formato';
+import { corta, fecha, queLePaso } from '@/lib/formato';
 import { Head, Link, router } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
 
@@ -34,12 +34,12 @@ const filtros: [string, string][] = [
 ];
 
 const vacios: Record<string, string> = {
-    '': 'Sin programados. Se crean cuando llega un evento con regla activa o programas uno desde la ficha.',
+    '': 'Nada programado. Aquí sale lo que dejan las listas y los mensajes automáticos.',
     enviado: 'Todavía no sale ningún programado. Los pendientes salen solos dentro del horario.',
     frenado: 'Nada frenado. Un programado se frena desde el menú de tres puntos antes de que salga.',
     cancelado: 'Nada cancelado.',
     fallido: 'Ningún envío falló.',
-    todos: 'Sin programados. Se crean cuando llega un evento con regla activa o programas uno desde la ficha.',
+    todos: 'Nada programado. Aquí sale lo que dejan las listas y los mensajes automáticos.',
 };
 
 function Mensaje({ p }: { p: Fila }) {
@@ -68,9 +68,9 @@ export default function Programados({ programados, filtro }: { programados: Fila
                 onValueChange={(v) => router.get('/programados', v === 'pendientes' ? {} : { estado: v }, { preserveState: true })}
             >
                 <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-                    <TabsList>
+                    <TabsList className="max-sm:h-12">
                         {filtros.map(([valor, etiqueta]) => (
-                            <TabsTrigger key={etiqueta} value={valor || 'pendientes'}>
+                            <TabsTrigger key={etiqueta} value={valor || 'pendientes'} className="max-sm:h-10">
                                 {etiqueta}
                             </TabsTrigger>
                         ))}
@@ -139,7 +139,7 @@ export default function Programados({ programados, filtro }: { programados: Fila
                                                 <Mensaje p={p} />
                                             </TableCell>
                                             <TableCell className="hidden text-xs lg:table-cell">
-                                                {p.campana ? `campaña ${p.campana}` : p.regla ? `regla ${p.regla}` : 'manual'}
+                                                {p.campana ? `lista: ${p.campana}` : p.regla ? `automático: ${queLePaso(p.regla)}` : 'a mano'}
                                                 {p.plantilla && <div className="text-muted-foreground">{p.plantilla}</div>}
                                             </TableCell>
                                             <TableCell>

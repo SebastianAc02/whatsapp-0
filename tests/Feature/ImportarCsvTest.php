@@ -34,3 +34,15 @@ it('rechaza un archivo que no es CSV', function () {
     entrarA($e)->post('/contactos/importar', ['archivo' => UploadedFile::fake()->create('foto.png', 10, 'image/png')])
         ->assertSessionHasErrors('archivo');
 });
+
+it('guarda un número de otro país con su indicativo', function () {
+    espacio();
+    $csv = "empresa,nombre,telefono\n"
+        ."Bay Net,Joe,+1 415 555 2671\n"
+        ."Red Andina,Carlos,3101234567\n";
+
+    $r = app(ImportarCsv::class)->handle(UploadedFile::fake()->createWithContent('lista.csv', $csv));
+
+    expect($r['creadas'])->toBe(2)
+        ->and(Contacto::pluck('telefono')->sort()->values()->all())->toBe(['14155552671', '573101234567']);
+});

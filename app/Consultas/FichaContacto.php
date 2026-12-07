@@ -2,13 +2,11 @@
 
 namespace App\Consultas;
 
-use App\Dominio\PlantillaRedactor;
 use App\Enums\EstadoCuenta;
 use App\Enums\EstadoProgramado;
 use App\Models\CampanaContacto;
 use App\Models\Contacto;
 use App\Models\EventoRecibido;
-use App\Models\Plantilla;
 use App\Models\Programado;
 use App\Models\Toque;
 
@@ -26,7 +24,7 @@ class FichaContacto
         $cuenta = $contacto->cuenta;
 
         return [
-            'contacto' => ['id' => $contacto->id, 'nombre' => $contacto->nombre, 'telefono' => $contacto->telefono, 'iniciales' => $contacto->iniciales()],
+            'contacto' => ['id' => $contacto->id, 'nombre' => $contacto->nombre, 'saludo' => $contacto->saludo, 'telefono' => $contacto->telefono, 'iniciales' => $contacto->iniciales()],
             'cuenta' => [
                 'id' => $cuenta->id, 'nombre' => $cuenta->nombre, 'ciudad' => $cuenta->ciudad, 'departamento' => $cuenta->departamento,
                 'estado' => $cuenta->estado->value, 'ciclo' => $cuenta->ciclo,
@@ -43,15 +41,8 @@ class FichaContacto
             'eventos' => $contacto->eventos->map(fn (EventoRecibido $e) => [
                 'id' => $e->id, 'evento' => $e->evento, 'fuente' => $e->fuente, 'resultado' => $e->resultado, 'en' => $e->created_at?->toIso8601String(),
             ])->values(),
-            'plantillas' => Plantilla::where('activa', true)->orderBy('nombre')->get()->map(fn (Plantilla $p) => [
-                'id' => $p->id, 'nombre' => $p->nombre, 'version' => $p->version,
-                'redactado' => PlantillaRedactor::redactar($p, $contacto), 'faltantes' => PlantillaRedactor::faltantes($p, $contacto),
-            ]),
-            'campanas' => CampanaContacto::where('contacto_id', $contacto->id)->with(['campana', 'programado'])->latest('id')->get()->map(fn (CampanaContacto $cc) => [
-                'id' => $cc->id, 'campana_id' => $cc->campana_id, 'nombre' => $cc->campana->nombre, 'variante' => $cc->variante,
-                'estado' => $cc->programado->estado->value ?? 'cancelado', 'numero' => $cc->numero, 'dio_numero' => $cc->dioNumero(),
-                'manual' => $cc->dio_numero !== null,
-            ]),
+            'listas' => CampanaContacto::where('contacto_id', $contacto->id)->with('campana')->latest('id')->get()
+                ->map(fn (CampanaContacto $cc) => ['id' => $cc->campana_id, 'nombre' => $cc->campana->nombre, 'numero' => $cc->dioNumero() ? $cc->numero : null]),
             'estados' => collect(EstadoCuenta::cases())->map(fn (EstadoCuenta $e) => ['valor' => $e->value, 'etiqueta' => $e->etiqueta()]),
         ];
     }

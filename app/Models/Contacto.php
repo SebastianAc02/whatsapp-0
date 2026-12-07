@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Casts\Telefono;
+use App\Dominio\Saludo;
 use App\Models\Concerns\PerteneceAEspacio;
 use Database\Factories\ContactoFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $espacio_id
  * @property int $cuenta_id
  * @property string|null $nombre
+ * @property string|null $saludo
  * @property string $telefono
  * @property-read Cuenta $cuenta
  */
@@ -24,11 +27,31 @@ class Contacto extends Model
     /** @use HasFactory<ContactoFactory> */
     use HasFactory, PerteneceAEspacio;
 
-    protected $fillable = ['espacio_id', 'cuenta_id', 'nombre', 'telefono'];
+    protected $fillable = ['espacio_id', 'cuenta_id', 'nombre', 'saludo', 'telefono'];
 
     protected function casts(): array
     {
         return ['telefono' => Telefono::class];
+    }
+
+    /** Al cambiar el nombre se recalcula el saludo, salvo que en el mismo guardado se haya puesto a mano. */
+    protected static function booted(): void
+    {
+        static::saving(function (Contacto $c) {
+            if ($c->isDirty('nombre') && ! $c->isDirty('saludo')) {
+                $c->saludo = Saludo::de($c->nombre);
+            }
+        });
+    }
+
+    /**
+     * El nombre se guarda sin emojis; vacío queda null.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function nombre(): Attribute
+    {
+        return Attribute::make(set: fn (?string $v) => ($limpio = Saludo::sinEmojis((string) $v)) === '' ? null : $limpio);
     }
 
     /**

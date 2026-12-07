@@ -11,15 +11,15 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { navMas, navPrincipal } from '@/components/w0/navegacion';
-import { MenuTema, SelectorTema } from '@/components/w0/tema';
+import { navAjustes, navPrincipal } from '@/components/w0/navegacion';
+import { MenuTema } from '@/components/w0/tema';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { LogOut } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
-    const { espacio, gateway } = usePage<SharedData>().props;
+    const { espacio, gateway, inteligencia } = usePage<SharedData>().props;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -27,7 +27,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href="/contactos" prefetch>
+                            <Link href="/" prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -36,11 +36,11 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={navPrincipal} />
+                <NavMain items={navPrincipal(inteligencia)} />
                 <SidebarGroup className="px-2 py-0">
-                    <SidebarGroupLabel>Configuración</SidebarGroupLabel>
+                    <SidebarGroupLabel>Más</SidebarGroupLabel>
                 </SidebarGroup>
-                <NavMain items={navMas} />
+                <NavMain items={navAjustes} />
             </SidebarContent>
 
             <SidebarFooter>
@@ -53,12 +53,7 @@ export function AppSidebar() {
                         </Badge>
                     )}
                 </div>
-                <div className="px-1 group-data-[collapsible=icon]:hidden">
-                    <SelectorTema />
-                </div>
-                <div className="hidden justify-center group-data-[collapsible=icon]:flex">
-                    <MenuTema />
-                </div>
+                <MenuTema />
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton onClick={() => router.post('/salir')} tooltip={{ children: 'Salir' }}>

@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CampoTelefono } from '@/components/w0/campo-telefono';
+import { QueGuarda } from '@/components/w0/que-guarda';
 import { Head, Link, useForm, usePoll } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -24,13 +26,7 @@ function Numero() {
         <form onSubmit={enviar} className="grid gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="numero">Tu número de WhatsApp</Label>
-                <Input
-                    id="numero"
-                    autoFocus
-                    placeholder="57 310 123 4567"
-                    value={form.data.numero}
-                    onChange={(e) => form.setData('numero', e.target.value)}
-                />
+                <CampoTelefono id="numero" value={form.data.numero} onChange={(v) => form.setData('numero', v)} invalido={!!form.errors.numero} />
                 <InputError message={form.errors.numero} />
             </div>
             <Button type="submit" disabled={form.processing}>
@@ -50,7 +46,7 @@ function Qr({ qr }: { qr: string }) {
                 <li>Entra a Dispositivos vinculados y toca Vincular un dispositivo.</li>
                 <li>Escanea este código. La página entra sola cuando quede conectado.</li>
             </ol>
-            <img src={qr} alt="Código QR para vincular" className="mx-auto size-64 rounded-md border" />
+            <img src={qr} alt="Código QR para vincular" className="mx-auto size-64 max-w-full rounded-md border" />
             <Button variant="outline" asChild>
                 <Link href="/conectar">Usar otro número</Link>
             </Button>
@@ -105,14 +101,15 @@ function Codigo({ enviado }: { enviado: boolean }) {
 
 export default function Conectar({ paso, numero, qr, enviado = false }: Props) {
     return (
-        <div className="bg-muted flex min-h-svh items-center justify-center p-6">
+        <div className="bg-muted flex min-h-svh items-center justify-center p-4 sm:p-6">
             <Head title="Conectar" />
             <Card className="w-full max-w-md">
                 <CardHeader>
                     <CardTitle className="text-xl">Entrar a whatsapp-0</CardTitle>
                     <CardDescription>{numero ? `Número +${numero}` : 'Entras con tu WhatsApp. No hay usuario ni contraseña.'}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="grid gap-4">
+                    {paso !== 'codigo' && <QueGuarda />}
                     {paso === 'numero' && <Numero />}
                     {paso === 'qr' && qr && <Qr qr={qr} />}
                     {paso === 'codigo' && <Codigo enviado={enviado} />}

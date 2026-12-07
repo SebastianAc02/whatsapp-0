@@ -22,7 +22,7 @@ it('un número nuevo crea el espacio con token y muestra el QR', function () {
 it('al quedar conectado deja la sesión y entra', function () {
     $this->post('/conectar', ['numero' => '573101234567']);
 
-    $this->get('/conectar/estado')->assertRedirect('/contactos');
+    $this->get('/conectar/estado')->assertRedirect('/');
     $this->get('/contactos')->assertOk();
     expect(Espacio::first()->conectado)->toBeTrue();
 });
@@ -49,7 +49,7 @@ it('manda un código de 6 dígitos al propio número y con él entra', function 
     $this->post('/codigo')->assertRedirect('/conectar/estado');
     expect(gateway()->enviados[0]['telefono'])->toBe('573101234567');
 
-    $this->post('/codigo/validar', ['codigo' => codigoEnviado()])->assertRedirect('/contactos');
+    $this->post('/codigo/validar', ['codigo' => codigoEnviado()])->assertRedirect('/');
 });
 
 it('el sexto intento falla aunque el código sea bueno', function () {
@@ -107,4 +107,8 @@ it('el seeder deja un espacio de prueba con contenido y se puede correr dos vece
     $e = Espacio::firstWhere('numero', DatabaseSeeder::NUMERO_PRUEBA);
     expect(Contacto::withoutGlobalScopes()->where('espacio_id', $e->id)->count())->toBe(4)
         ->and(Regla::withoutGlobalScopes()->where('espacio_id', $e->id)->where('activa', true)->count())->toBe(2);
+});
+
+it('la página de privacidad es pública', function () {
+    $this->get('/privacidad')->assertOk()->assertInertia(fn ($p) => $p->component('privacidad'));
 });

@@ -2,6 +2,7 @@
 
 namespace App\Acciones;
 
+use App\Casts\Telefono;
 use App\Models\Contacto;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +19,7 @@ class AgregarContacto
     {
         $telefono = ImportarCsv::telefono($datos['telefono']);
         if ($telefono === null) {
-            throw ValidationException::withMessages(['telefono' => 'Ese número no es válido. Escríbelo con el indicativo o como celular de 10 dígitos.']);
+            throw ValidationException::withMessages(['telefono' => Telefono::error($datos['telefono'])]);
         }
 
         $existente = Contacto::firstWhere('telefono', $telefono);

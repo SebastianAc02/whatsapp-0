@@ -1,62 +1,83 @@
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { useState } from 'react';
 
-export const opcionesTema: { valor: Appearance; etiqueta: string; icono: typeof Sun }[] = [
+const opcionesTema: { valor: Appearance; etiqueta: string; icono: typeof Sun }[] = [
     { valor: 'light', etiqueta: 'Claro', icono: Sun },
     { valor: 'dark', etiqueta: 'Oscuro', icono: Moon },
-    { valor: 'system', etiqueta: 'Sistema', icono: Monitor },
+    { valor: 'system', etiqueta: 'Automático (igual que tu computador)', icono: Monitor },
 ];
 
-/** Selector de tema segmentado: claro, oscuro y sistema. */
-export function SelectorTema({ className }: { className?: string }) {
+/** Los tres íconos en fila; el activo va resaltado. */
+function IconosTema({ alElegir, conTooltip = true }: { alElegir?: () => void; conTooltip?: boolean }) {
     const { appearance, updateAppearance } = useAppearance();
 
     return (
-        <div role="radiogroup" aria-label="Tema" className={cn('bg-muted inline-flex w-full gap-1 rounded-md p-1', className)}>
-            {opcionesTema.map(({ valor, etiqueta, icono: Icono }) => (
-                <button
-                    key={valor}
-                    type="button"
-                    role="radio"
-                    aria-checked={appearance === valor}
-                    onClick={() => updateAppearance(valor)}
-                    className={cn(
-                        'text-muted-foreground flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1 text-xs transition-colors',
-                        appearance === valor ? 'bg-background text-foreground font-medium' : 'hover:text-foreground',
-                    )}
-                >
-                    <Icono className="size-3.5" />
-                    {etiqueta}
-                </button>
-            ))}
+        <div role="radiogroup" aria-label="Tema" className="flex gap-1.5">
+            {opcionesTema.map(({ valor, etiqueta, icono: Icono }) => {
+                const boton = (
+                    <button
+                        key={valor}
+                        type="button"
+                        role="radio"
+                        aria-checked={appearance === valor}
+                        aria-label={etiqueta}
+                        onClick={() => {
+                            updateAppearance(valor);
+                            alElegir?.();
+                        }}
+                        className={cn(
+                            'flex size-10 items-center justify-center rounded-md transition-colors sm:size-9',
+                            appearance === valor ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
+                    >
+                        <Icono className="size-4" />
+                    </button>
+                );
+
+                return conTooltip ? (
+                    <Tooltip key={valor}>
+                        <TooltipTrigger asChild>{boton}</TooltipTrigger>
+                        <TooltipContent>{etiqueta}</TooltipContent>
+                    </Tooltip>
+                ) : (
+                    boton
+                );
+            })}
         </div>
     );
 }
 
-/** El mismo selector en un botón de ícono, para la barra colapsada. */
+/** Pie de la barra lateral: el ícono del tema actual abre la cajita de íconos hacia la derecha. */
 export function MenuTema() {
-    const { appearance, updateAppearance } = useAppearance();
-    const actual = opcionesTema.find((o) => o.valor === appearance) ?? opcionesTema[0];
+    const { appearance } = useAppearance();
+    const [abierto, setAbierto] = useState(false);
+    const Actual = (opcionesTema.find((o) => o.valor === appearance) ?? opcionesTema[2]).icono;
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" aria-label="Tema">
-                    <actual.icono className="size-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="end">
-                <DropdownMenuRadioGroup value={appearance} onValueChange={(v) => updateAppearance(v as Appearance)}>
-                    {opcionesTema.map(({ valor, etiqueta, icono: Icono }) => (
-                        <DropdownMenuRadioItem key={valor} value={valor}>
-                            <Icono className="size-4" /> {etiqueta}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <Popover open={abierto} onOpenChange={setAbierto}>
+                    <PopoverTrigger asChild>
+                        <SidebarMenuButton tooltip={{ children: 'Tema' }}>
+                            <Actual />
+                            <span>Tema</span>
+                        </SidebarMenuButton>
+                    </PopoverTrigger>
+                    <PopoverContent side="right" sideOffset={8} className="w-auto p-1.5" onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <IconosTema alElegir={() => setAbierto(false)} />
+                    </PopoverContent>
+                </Popover>
+            </SidebarMenuItem>
+        </SidebarMenu>
     );
+}
+
+/** En "Más" del celular: los mismos tres íconos en fila. Sin tooltip: en el celular no hay mouse. */
+export function ListaTema() {
+    return <IconosTema conTooltip={false} />;
 }

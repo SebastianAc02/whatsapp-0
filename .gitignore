@@ -26,3 +26,6 @@ Thumbs.db
 .env
 /vendor
 /node_modules
+
+# Instrucciones locales del asistente, no van al repo público
+CLAUDE.md

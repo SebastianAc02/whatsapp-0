@@ -117,7 +117,7 @@ class Hallazgos
             [$a, $b, $grupo, $prueba] = $tasaCon > $tasaSin
                 ? [$h['con'], $h['sin'], $frase, $sugerencia]
                 : [$h['sin'], $h['con'], 'no '.$frase, 'no '.$sugerencia];
-            $propuestas[] = "Los mensajes que {$grupo} tuvieron {$a['respuestas']} de {$a['envios']} respuestas contra {$b['respuestas']} de {$b['envios']}. Prueba una plantilla que {$prueba}.";
+            $propuestas[] = "Los mensajes que {$grupo} tuvieron {$a['respuestas']} de {$a['envios']} respuestas contra {$b['respuestas']} de {$b['envios']}. Prueba un texto que {$prueba}.";
         }
 
         return [...$propuestas, ...self::versiones()];
@@ -138,7 +138,7 @@ class Hallazgos
             if ($previa === null || $actual['envios'] < $minima || $previa['envios'] < $minima) {
                 continue;
             }
-            $frases[] = "La plantilla {$p->nombre} v{$p->version} tuvo {$actual['respuestas']} de {$actual['envios']} respuestas contra {$previa['respuestas']} de {$previa['envios']} de la v{$anterior->version}.";
+            $frases[] = "El texto {$p->nombre} v{$p->version} tuvo {$actual['respuestas']} de {$actual['envios']} respuestas contra {$previa['respuestas']} de {$previa['envios']} de la v{$anterior->version}.";
         }
 
         return $frases;

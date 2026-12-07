@@ -90,13 +90,23 @@ export const estadosProgramado: Record<string, string> = {
 export const origenes: Record<string, string> = {
     manual: 'manual',
     celular: 'celular',
-    regla: 'regla',
+    regla: 'automático',
     campana: 'campaña',
 };
 
+/** Lo que le pasó a un contacto fuera del chat, dicho como lo dice el dueño. */
+export const nombresEvento: Record<string, string> = {
+    dos_llamadas_sin_respuesta: 'No contestó dos llamadas',
+    paso_a_on_hold: 'Pasó a on hold',
+};
+
+export function queLePaso(evento: string): string {
+    return nombresEvento[evento] ?? evento.replaceAll('_', ' ');
+}
+
 export const resultadosEvento: Record<string, string> = {
     programado: 'Programó un mensaje',
-    sin_regla: 'Sin regla',
+    sin_regla: 'Sin mensaje automático',
     sin_contacto: 'Fuera de la lista',
     frenado: 'Frenado',
     repetido: 'Repetido',
@@ -112,4 +122,9 @@ export function iniciales(nombre: string | null): string {
 
 export function xDeN(x: number, n: number): string {
     return `${x} de ${n}`;
+}
+
+/** "310 555 9001" para un celular colombiano guardado como 573105559001; el resto con su +indicativo. */
+export function telefonoLegible(t: string): string {
+    return t.startsWith('57') && t.length === 12 ? `${t.slice(2, 5)} ${t.slice(5, 8)} ${t.slice(8)}` : `+${t}`;
 }

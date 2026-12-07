@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Acciones\MisDatos;
+use App\Dominio\PlantillasBase;
 use App\Enums\Direccion;
 use App\Enums\EstadoProgramado;
 use App\Enums\Origen;
@@ -19,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Espacio de prueba con ISPs ficticias. Se puede correr varias veces: borra y vuelve a sembrar ese espacio.
@@ -47,14 +49,12 @@ class DatabaseSeeder extends Seeder
         $espacio->update(['conectado' => true]);
         Context::add('espacio_id', $espacio->id);
 
-        [$nombre, $texto] = PlantillasBaseSeeder::PLANTILLAS['dos_llamadas_sin_respuesta'];
-        $paso3 = Plantilla::create(['nombre' => $nombre, 'texto' => $texto]);
-        [$nombre, $texto] = PlantillasBaseSeeder::PLANTILLAS['paso_a_on_hold'];
-        $ultimo = Plantilla::create(['nombre' => $nombre, 'texto' => $texto]);
+        $paso3 = PlantillasBase::de('dos_llamadas_sin_respuesta') ?? throw new RuntimeException('Falta la plantilla base');
+        $ultimo = PlantillasBase::de('paso_a_on_hold') ?? throw new RuntimeException('Falta la plantilla base');
 
         $reglaLlamadas = Regla::where('evento', 'dos_llamadas_sin_respuesta')->firstOrFail();
-        $reglaLlamadas->update(['plantilla_id' => $paso3->id, 'demora_minutos' => 60, 'activa' => true]);
-        Regla::where('evento', 'paso_a_on_hold')->update(['plantilla_id' => $ultimo->id, 'demora_minutos' => 1440, 'activa' => true]);
+        $reglaLlamadas->update(['demora_minutos' => 60, 'activa' => true]);
+        Regla::where('evento', 'paso_a_on_hold')->update(['demora_minutos' => 1440, 'activa' => true]);
 
         $sur = Cuenta::create(['nombre' => 'Conexiones del Sur SAS', 'ciudad' => 'Pasto', 'departamento' => 'Nariño']);
         $andina = Cuenta::create(['nombre' => 'Red Andina Telecomunicaciones', 'ciudad' => 'Tunja', 'departamento' => 'Boyacá', 'estado' => 'on_hold']);
@@ -71,13 +71,13 @@ class DatabaseSeeder extends Seeder
             'regla_id' => $p?->id === $paso3->id ? $reglaLlamadas->id : null, 'enviado_en' => $en, 'id_mensaje' => 'SEED'.$c->id.$en->timestamp,
         ]);
 
-        $toque($carlos, Direccion::Sale, "Carlos Rosero, hablando con varios gerentes de ISPs en Pasto me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional y en Nariño.\n¿Te puedo llamar ahora?", $hace(50), Origen::Regla, $paso3);
+        $toque($carlos, Direccion::Sale, "Carlos, hablando con varios gerentes de ISPs en Pasto me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional y en Nariño.\n¿Te puedo llamar ahora?", $hace(50), Origen::Regla, $paso3);
         $toque($carlos, Direccion::Entra, 'Hola, ¿de qué empresa me hablas?', $hace(49));
         $toque($carlos, Direccion::Sale, 'Te llamo en 5 minutos y te cuento.', $hace(48), Origen::Celular);
         $toque($carlos, Direccion::Entra, 'Dale, quedo pendiente.', $hace(47));
 
         $toque($diana, Direccion::Sale, 'Diana, ¿pudiste revisar lo que hablamos el martes?', $hace(120), Origen::Manual);
-        $toque($diana, Direccion::Sale, "Diana Pinzón, vi que de pronto ahora no es prioridad para ustedes.\nDejo a Red Andina Telecomunicaciones en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?", $hace(24), Origen::Regla, $ultimo);
+        $toque($diana, Direccion::Sale, "Diana, vi que de pronto ahora no es prioridad para ustedes.\nDejo a Red Andina Telecomunicaciones en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?", $hace(24), Origen::Regla, $ultimo);
 
         $toque($ana, Direccion::Sale, 'Ana, Carlos me pasó tu número. ¿Te puedo llamar hoy?', $hace(6), Origen::Manual);
 

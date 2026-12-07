@@ -42,5 +42,5 @@ it('con 20 y 20 envíos y 9 contra 3 sale una propuesta con el rasgo y los cuatr
     envios($c, 'Carlos, te escribo por lo de ayer.', 20, 3, $en);
 
     $propuesta = collect(Hallazgos::propuestas())->first(fn ($p) => str_contains($p, 'piden una llamada'));
-    expect($propuesta)->toBe('Los mensajes que piden una llamada tuvieron 9 de 20 respuestas contra 3 de 20. Prueba una plantilla que pida una llamada.');
+    expect($propuesta)->toBe('Los mensajes que piden una llamada tuvieron 9 de 20 respuestas contra 3 de 20. Prueba un texto que pida una llamada.');
 });

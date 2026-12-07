@@ -56,6 +56,14 @@ class EvolutionGateway implements WhatsAppGateway
         ])->json('key.id');
     }
 
+    public function perfil(Espacio $e, string $telefono): PerfilWhatsApp
+    {
+        $r = $this->http()->post('/chat/whatsappNumbers/'.$e->instancia, ['numbers' => [$telefono]])->json('0');
+        $nombre = is_array($r) && is_string($r['name'] ?? null) ? trim($r['name']) : '';
+
+        return new PerfilWhatsApp(is_array($r) && ($r['exists'] ?? false) === true, $nombre !== '' ? $nombre : null);
+    }
+
     public function historial(Espacio $e, string $telefono, int $limite = 50): array
     {
         $registros = $this->http()->post('/chat/findMessages/'.$e->instancia, [

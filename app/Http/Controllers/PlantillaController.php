@@ -21,13 +21,13 @@ class PlantillaController extends Controller
     {
         $guardar->crear((string) $request->validated('nombre'), (string) $request->validated('texto'));
 
-        return back()->with('ok', 'Plantilla creada.');
+        return back()->with('ok', 'Texto creado.');
     }
 
     public function update(PlantillaRequest $request, Plantilla $plantilla, GuardarPlantilla $guardar): RedirectResponse
     {
         $nueva = $guardar->editar($plantilla, (string) $request->validated('nombre'), (string) $request->validated('texto'));
 
-        return back()->with('ok', "Plantilla guardada como versión {$nueva->version}.");
+        return back()->with('ok', "Texto guardado como versión {$nueva->version}.");
     }
 }

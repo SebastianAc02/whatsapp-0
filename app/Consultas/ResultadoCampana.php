@@ -4,152 +4,134 @@ namespace App\Consultas;
 
 use App\Enums\EstadoCampana;
 use App\Enums\EstadoProgramado;
+use App\Enums\TipoLista;
 use App\Models\Campana;
 use App\Models\CampanaContacto;
 use App\Models\Espacio;
 use App\Models\Programado;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Lista y detalle de campañas, con el resultado por plantilla.
- * Respondieron: el contacto escribió en las 48 horas siguientes al envío.
- * Dieron número: la corrección manual del dueño, y si no la hay, el celular detectado.
+ * Cómo va cada lista y su resultado en una frase.
+ * Dieron número: la corrección manual del dueño y, si no la hay, el celular detectado en su respuesta.
  */
 class ResultadoCampana
 {
-    /** Diferencia en puntos de "dieron número" para decir cuál gana. */
+    /** Diferencia en puntos de "dieron número" para decir cuál texto va ganando. */
     public const DIFERENCIA_GANADORA = 10;
 
-    /** @return list<array<string, mixed>> */
-    public function lista(): array
+    /**
+     * Las que se están enviando (o pausadas) si $enCurso, o las ya terminadas o canceladas.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listas(bool $enCurso): array
     {
-        $campanas = Campana::latest()->latest('id')->get();
-        $conteos = Programado::whereIn('campana_id', $campanas->pluck('id'))
-            ->selectRaw('campana_id, count(*) as total, sum(case when estado = ? then 1 else 0 end) as enviados, sum(case when estado in (?, ?) then 1 else 0 end) as pendientes',
-                [EstadoProgramado::Enviado->value, EstadoProgramado::Programado->value, EstadoProgramado::FaltaDato->value])
-            ->groupBy('campana_id')->get()->keyBy('campana_id');
+        $campanas = Campana::with(['contactos.contacto.cuenta', 'contactos.programado'])->latest()->latest('id')->get();
 
-        return $campanas->map(function (Campana $c) use ($conteos) {
-            $n = $conteos->get($c->id);
-
-            return [
-                'id' => $c->id, 'nombre' => $c->nombre, 'estado' => $this->estado($c, (int) ($n->pendientes ?? 0)),
-                'motivo_pausa' => $c->motivo_pausa, 'total' => (int) ($n->total ?? 0), 'enviados' => (int) ($n->enviados ?? 0),
-                'creada' => $c->created_at?->toIso8601String(),
-            ];
-        })->values()->all();
+        return $campanas->map(fn (Campana $c) => $this->resumen($c))
+            ->filter(fn (array $r) => $enCurso === in_array($r['estado'], ['activa', 'pausada'], true))
+            ->values()->all();
     }
 
     /** @return array<string, mixed> */
-    public function detalle(Campana $c): array
+    public function resumen(Campana $c): array
     {
-        $filas = CampanaContacto::where('campana_id', $c->id)->with(['contacto.cuenta', 'programado'])->orderBy('orden')->get();
-        $respondio = $this->respondieron($filas);
-        $pendientes = $filas->filter(fn (CampanaContacto $f) => $f->programado?->estado->pendiente() ?? false)->count();
+        $filas = $c->contactos;
+        $pendientes = $filas->filter(fn (CampanaContacto $f) => $f->programado?->estado->pendiente() ?? false);
+        $enviados = $filas->whereNotNull('enviado_en');
         $proximo = $c->estado === EstadoCampana::Activa
-            ? $filas->map(fn (CampanaContacto $f) => $f->programado)->filter(fn (?Programado $p) => $p?->estado === EstadoProgramado::Programado)->min('sale_a')
+            ? $pendientes->map(fn (CampanaContacto $f) => $f->programado)->filter(fn (?Programado $p) => $p?->estado === EstadoProgramado::Programado)->min('sale_a')
             : null;
-        $ultimo = $filas->map(fn (CampanaContacto $f) => $f->programado)->filter(fn (?Programado $p) => $p?->estado === EstadoProgramado::Programado)->max('sale_a');
+        $porBoton = $c->tipo !== TipoLista::Pbx;
+        // Las de botón son del día: siguen abiertas hoy aunque no tengan nada pendiente.
+        $terminada = $porBoton ? ! self::esDeHoy($c) && $pendientes->isEmpty() : $pendientes->isEmpty();
 
-        $variantes = [];
-        foreach (['A', 'B'] as $v) {
-            $grupo = $filas->where('variante', $v);
-            $enviados = $grupo->whereNotNull('enviado_en');
-            $variantes[] = [
-                'variante' => $v, 'plantilla' => $c->plantilla($v), 'total' => $grupo->count(), 'enviados' => $enviados->count(),
-                'respondieron' => $enviados->filter(fn (CampanaContacto $f) => $respondio[$f->id] ?? false)->count(),
-                'dieron_numero' => $enviados->filter(fn (CampanaContacto $f) => $f->dioNumero())->count(),
-                'pendientes' => $grupo->filter(fn (CampanaContacto $f) => $f->programado?->estado->pendiente() ?? false)->count(),
-                'muestra_chica' => $enviados->count() < (int) config('envios.muestra_minima'),
-            ];
+        $base = [
+            'id' => $c->id, 'nombre' => $c->nombre, 'tipo' => $c->tipo->value,
+            'estado' => $c->estado === EstadoCampana::Activa && $terminada ? 'terminada' : $c->estado->value,
+            'pausa_sola' => $c->motivo_pausa === 'fallas',
+            'total' => $filas->count(), 'enviados' => $enviados->count(),
+            'proximo' => $proximo instanceof CarbonImmutable ? $proximo->toIso8601String() : null,
+        ];
+        if ($porBoton) {
+            return [...$base, 'resultado' => sprintf('%d de %d con mensaje.', $enviados->count(), $filas->count()), 'numeros' => []];
+        }
+
+        $textos = [];
+        foreach ($c->conAB() ? ['A', 'B'] : ['A'] as $v) {
+            $grupo = $enviados->where('variante', $v);
+            $textos[] = ['variante' => $v, 'enviados' => $grupo->count(), 'dieron_numero' => $grupo->filter(fn (CampanaContacto $f) => $f->dioNumero())->count()];
         }
 
         return [
-            'campana' => [
-                'id' => $c->id, 'nombre' => $c->nombre, 'estado' => $this->estado($c, $pendientes), 'motivo_pausa' => $c->motivo_pausa,
-                'intervalo_min' => $c->intervalo_min, 'intervalo_max' => $c->intervalo_max, 'total' => $filas->count(),
-                'enviados' => $filas->whereNotNull('enviado_en')->count(), 'proximo' => $proximo?->toIso8601String(),
-                'termina' => $ultimo === null ? null : self::cuando($ultimo, $c),
-                'rechazadas' => $c->rechazadas ?? [],
-            ],
-            'variantes' => $variantes,
-            'ganadora' => self::ganadora($variantes),
-            'contactos' => $filas->map(fn (CampanaContacto $f) => [
-                'id' => $f->id, 'contacto_id' => $f->contacto_id, 'empresa' => $f->contacto->cuenta->nombre, 'nombre' => $f->contacto->nombre,
-                'telefono' => $f->contacto->telefono, 'ciudad' => $f->contacto->cuenta->ciudad, 'variante' => $f->variante,
-                'estado' => $f->programado->estado->value ?? 'cancelado', 'motivo' => $f->programado?->motivo,
-                'sale_a' => $f->programado?->sale_a->toIso8601String(), 'enviado_en' => $f->enviado_en?->toIso8601String(),
-                'respondio' => $respondio[$f->id] ?? false, 'numero' => $f->dioNumero() ? $f->numero : null, 'dio_numero' => $f->dioNumero(),
-            ])->values(),
+            ...$base,
+            'resultado' => self::frase($textos),
+            'numeros' => $filas->filter(fn (CampanaContacto $f) => $f->dioNumero() && $f->numero !== null)
+                ->map(fn (CampanaContacto $f) => ['empresa' => $f->contacto->cuenta->nombre, 'numero' => $f->numero, 'contacto_id' => $f->contacto_id])->values(),
         ];
     }
 
-    /**
-     * Frase de la plantilla que va ganando, o null si alguna tiene muestra chica o la diferencia es menor a 10 puntos.
-     *
-     * @param  list<array{variante: string, enviados: int, dieron_numero: int, muestra_chica: bool}>  $variantes
-     */
-    public static function ganadora(array $variantes): ?string
+    public static function esDeHoy(Campana $c): bool
     {
-        [$a, $b] = $variantes;
-        if ($a['muestra_chica'] || $b['muestra_chica']) {
-            return null;
+        $zona = Espacio::actual()->zona_horaria ?? (string) config('envios.zona_horaria');
+
+        return $c->created_at?->setTimezone($zona)->isSameDay(CarbonImmutable::now($zona)) ?? false;
+    }
+
+    /**
+     * "Texto 1: 5 de 40 dieron número. Texto 2: 9 de 41 dieron número." más quién va ganando o que aún son pocos.
+     *
+     * @param  list<array{variante: string, enviados: int, dieron_numero: int}>  $textos
+     */
+    public static function frase(array $textos): string
+    {
+        $partes = array_map(fn (array $t) => sprintf('Texto %d: %d de %d dieron número.', $t['variante'] === 'A' ? 1 : 2, $t['dieron_numero'], $t['enviados']), $textos);
+        if (count($textos) < 2) {
+            return implode(' ', $partes);
         }
-        $pa = 100 * $a['dieron_numero'] / $a['enviados'];
-        $pb = 100 * $b['dieron_numero'] / $b['enviados'];
+
+        $minimo = (int) config('envios.muestra_minima');
+        if (min(array_column($textos, 'enviados')) < $minimo) {
+            $partes[] = 'Aún pocos envíos para comparar.';
+        } elseif (($gana = self::ganadora($textos)) !== null) {
+            $partes[] = "Va ganando el texto {$gana} (es una comparación de porcentajes, no un test estadístico).";
+        }
+
+        return implode(' ', $partes);
+    }
+
+    /**
+     * Número del texto que va ganando (1 o 2), o null si la diferencia es menor a 10 puntos.
+     *
+     * @param  list<array{variante: string, enviados: int, dieron_numero: int}>  $textos
+     */
+    public static function ganadora(array $textos): ?int
+    {
+        [$a, $b] = $textos;
+        $pa = 100 * $a['dieron_numero'] / max(1, $a['enviados']);
+        $pb = 100 * $b['dieron_numero'] / max(1, $b['enviados']);
         if (abs($pa - $pb) < self::DIFERENCIA_GANADORA) {
             return null;
         }
-        [$gana, $pierde, $pg, $pp] = $pa > $pb ? [$a, $b, $pa, $pb] : [$b, $a, $pb, $pa];
 
-        return sprintf('Va ganando la plantilla %s: %d de %d dieron número (%d%%) contra %d de %d (%d%%) de la %s.',
-            $gana['variante'], $gana['dieron_numero'], $gana['enviados'], round($pg), $pierde['dieron_numero'], $pierde['enviados'], round($pp), $pierde['variante']);
+        return $pa > $pb ? 1 : 2;
     }
 
-    /** "180 envíos, termina aprox. jueves 11 dic 15:00" */
-    public static function resumen(Campana $c): string
+    /** "180 mensajes, termina aprox. jueves 11 dic 15:00." */
+    public static function resumenCreada(Campana $c): string
     {
         $pendientes = Programado::where('campana_id', $c->id)->where('estado', EstadoProgramado::Programado);
         $total = (clone $pendientes)->count();
         $ultimo = (clone $pendientes)->max('sale_a');
 
-        return $ultimo === null ? "{$total} envíos." : "{$total} envíos, termina aprox. ".self::cuando(CarbonImmutable::parse($ultimo, 'UTC'), $c).'.';
+        return $ultimo === null ? "{$total} mensajes." : "{$total} mensajes, termina aprox. ".self::cuando(CarbonImmutable::parse($ultimo, 'UTC')).'.';
     }
 
-    private static function cuando(CarbonImmutable $t, Campana $c): string
+    public static function cuando(CarbonImmutable $t): string
     {
-        $zona = Espacio::find($c->espacio_id)->zona_horaria ?? (string) config('envios.zona_horaria');
+        $zona = Espacio::actual()->zona_horaria ?? (string) config('envios.zona_horaria');
 
         return str_replace('.', '', $t->setTimezone($zona)->locale('es')->translatedFormat('l j M H:i'));
-    }
-
-    private function estado(Campana $c, int $pendientes): string
-    {
-        return $c->estado === EstadoCampana::Activa && $pendientes === 0 ? 'terminada' : $c->estado->value;
-    }
-
-    /**
-     * @param  Collection<int, CampanaContacto>  $filas
-     * @return array<int, bool>
-     */
-    private function respondieron(Collection $filas): array
-    {
-        $entrantes = [];
-        DB::table('toques')->whereIn('contacto_id', $filas->pluck('contacto_id'))->where('direccion', 'entra')
-            ->get(['contacto_id', 'enviado_en'])
-            ->each(function ($t) use (&$entrantes) {
-                $entrantes[$t->contacto_id][] = CarbonImmutable::parse($t->enviado_en, 'UTC');
-            });
-
-        $r = [];
-        foreach ($filas as $f) {
-            $en = $f->enviado_en;
-            $r[$f->id] = $en !== null && collect($entrantes[$f->contacto_id] ?? [])
-                ->contains(fn (CarbonImmutable $e) => $e->greaterThan($en) && $e->lessThanOrEqualTo($en->addHours(48)));
-        }
-
-        return $r;
     }
 }

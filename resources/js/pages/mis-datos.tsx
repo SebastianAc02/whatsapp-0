@@ -36,7 +36,7 @@ export default function MisDatos({ numero, token, conteos, url }: Props) {
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Lo que está guardado</CardTitle>
-                        <CardDescription>Todo pertenece al espacio del número {numero}. Nada de otros números se guarda.</CardDescription>
+                        <CardDescription>Todo es del número {numero}. Nada de otros números se guarda.</CardDescription>
                     </CardHeader>
                     <CardContent className="px-0">
                         <Table>
@@ -62,7 +62,7 @@ export default function MisDatos({ numero, token, conteos, url }: Props) {
                 <div className="grid content-start gap-4">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Recibir eventos de otro sistema</CardTitle>
+                            <CardTitle className="text-base">Recibir avisos de otro sistema</CardTitle>
                             <CardDescription>POST a esta dirección con el token en la cabecera Authorization: Bearer.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3">
@@ -81,7 +81,7 @@ export default function MisDatos({ numero, token, conteos, url }: Props) {
                         <CardHeader>
                             <CardTitle className="text-base">Borrar todo</CardTitle>
                             <CardDescription>
-                                Borra contactos, cuentas, mensajes, plantillas, reglas y la conexión de WhatsApp. No se puede deshacer.
+                                Borra contactos, empresas, mensajes, textos, mensajes automáticos y la conexión de WhatsApp. No se puede deshacer.
                             </CardDescription>
                         </CardHeader>
                         <CardFooter>
@@ -91,7 +91,7 @@ export default function MisDatos({ numero, token, conteos, url }: Props) {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Borrar todo el espacio?</AlertDialogTitle>
+                                        <AlertDialogTitle>¿Borrar todos tus datos?</AlertDialogTitle>
                                         <AlertDialogDescription>
                                             Escribe el número {numero} para confirmar. Después de esto no queda nada guardado.
                                         </AlertDialogDescription>

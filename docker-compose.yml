@@ -24,6 +24,8 @@ services:
       DATABASE_SAVE_DATA_HISTORIC: "false"
       CACHE_REDIS_ENABLED: "false"
       CACHE_LOCAL_ENABLED: "true"
+      # Nombre que se ve en el celular, en Dispositivos vinculados. Igual a EVOLUTION_DISPOSITIVO de la app.
+      CONFIG_SESSION_PHONE_CLIENT: w0 Seguimientos
       LOG_LEVEL: ERROR,WARN
       LOG_BAILEYS: error
     volumes:

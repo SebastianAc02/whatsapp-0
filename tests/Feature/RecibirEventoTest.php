@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 beforeEach(function () {
     $this->espacio = espacio();
     $this->contacto = contacto($this->espacio, ['ciudad' => 'Pasto', 'departamento' => 'Nariño'], ['nombre' => 'Carlos', 'telefono' => '573151112233']);
-    $this->plantilla = Plantilla::create(['nombre' => 'Paso 3', 'texto' => '[Nombre], trabajo con ISPs en [departamento]. ¿Te puedo llamar ahora?']);
+    $this->plantilla = Plantilla::create(['nombre' => 'Paso 3', 'texto' => '{nombre}, trabajo con ISPs en {departamento}. ¿Te puedo llamar ahora?']);
     $this->regla = Regla::create(['evento' => 'dos_llamadas_sin_respuesta', 'plantilla_id' => $this->plantilla->id, 'demora_minutos' => 60, 'activa' => true]);
     $this->recibir = app(RecibirEvento::class);
 });
@@ -76,12 +76,6 @@ it('si falta un dato queda FaltaDato', function () {
     $this->recibir->handle('dos_llamadas_sin_respuesta', '573151112233', 'crm');
 
     expect(Programado::sole()->estado)->toBe(EstadoProgramado::FaltaDato);
-});
-
-it('el botón de la ficha usa fuente manual', function () {
-    entrarA($this->espacio)->post("/contactos/{$this->contacto->id}/eventos", ['evento' => 'paso_a_on_hold'])->assertSessionHas('ok');
-
-    expect(EventoRecibido::sole()->fuente)->toBe('manual');
 });
 
 it('un espacio nuevo nace con las dos reglas apagadas', function () {

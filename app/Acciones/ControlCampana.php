@@ -5,6 +5,7 @@ namespace App\Acciones;
 use App\Dominio\NumeroCelular;
 use App\Enums\EstadoCampana;
 use App\Enums\EstadoProgramado;
+use App\Enums\TipoLista;
 use App\Models\Bitacora;
 use App\Models\Campana;
 use App\Models\CampanaContacto;
@@ -79,9 +80,25 @@ class ControlCampana
             return;
         }
 
-        if ($c->estado === EstadoCampana::Activa) {
+        if ($c->estado === EstadoCampana::Activa && $c->tipo === TipoLista::Pbx) {
             CrearCampana::reprogramar($c, CarbonImmutable::now(), false);
         }
+    }
+
+    /**
+     * "Deshacer" del botón de una fila: si el mensaje todavía no salió, se cancela y la fila vuelve a quedar con su botón.
+     */
+    public function deshacer(CampanaContacto $cc): bool
+    {
+        $p = $cc->programado_id === null ? null : Programado::find($cc->programado_id);
+        if ($p === null || ! $p->estado->pendiente()) {
+            return false;
+        }
+        $p->pasarA(EstadoProgramado::Cancelado, 'deshecho');
+        $cc->update(['programado_id' => null]);
+        Bitacora::anotar('lista_deshecho', ['espacio_id' => $cc->espacio_id, 'contacto_id' => $cc->contacto_id], ['campana_id' => $cc->campana_id]);
+
+        return true;
     }
 
     /**
