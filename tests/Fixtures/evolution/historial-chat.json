@@ -1,0 +1,27 @@
+{
+  "messages": {
+    "total": 3,
+    "pages": 1,
+    "currentPage": 1,
+    "records": [
+      {
+        "key": {"remoteJid": "573151112233@s.whatsapp.net", "fromMe": true, "id": "HIST0000000000000001"},
+        "message": {"conversation": "Carlos, hablando con varios gerentes de ISPs me salió el nombre de ustedes."},
+        "messageType": "conversation",
+        "messageTimestamp": 1796476800
+      },
+      {
+        "key": {"remoteJid": "573151112233@s.whatsapp.net", "fromMe": false, "id": "HIST0000000000000002"},
+        "message": {"conversation": "Hola, ¿de qué empresa?"},
+        "messageType": "conversation",
+        "messageTimestamp": 1796477100
+      },
+      {
+        "key": {"remoteJid": "573001112222@s.whatsapp.net", "fromMe": false, "id": "HIST0000000000000003"},
+        "message": {"conversation": "mensaje de otro chat que no se debe guardar"},
+        "messageType": "conversation",
+        "messageTimestamp": 1796477200
+      }
+    ]
+  }
+}

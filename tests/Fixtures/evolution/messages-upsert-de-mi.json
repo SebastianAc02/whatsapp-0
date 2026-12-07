@@ -1,0 +1,27 @@
+{
+  "event": "messages.upsert",
+  "instance": "w0-573101234567",
+  "data": {
+    "key": {
+      "remoteJid": "573151112233@s.whatsapp.net",
+      "fromMe": true,
+      "id": "3EB0FFEEDDCCBBAA9988"
+    },
+    "pushName": "Sebastián",
+    "status": "SERVER_ACK",
+    "message": {
+      "extendedTextMessage": {
+        "text": "Carlos, quedo atento a tu llamada."
+      }
+    },
+    "messageType": "extendedTextMessage",
+    "messageTimestamp": 1796649660,
+    "instanceId": "b7c1e0c2-0000-4000-8000-000000000001",
+    "source": "ios"
+  },
+  "destination": "http://host.docker.internal:8090/webhook/w0-573101234567",
+  "date_time": "2026-12-07T10:01:00.000Z",
+  "sender": "573101234567@s.whatsapp.net",
+  "server_url": "http://localhost:8080",
+  "apikey": "redactado"
+}

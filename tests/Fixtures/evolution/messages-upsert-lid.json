@@ -1,0 +1,25 @@
+{
+  "event": "messages.upsert",
+  "instance": "w0-573101234567",
+  "data": {
+    "key": {
+      "remoteJid": "210987654321098@lid",
+      "remoteJidAlt": "573151112233@s.whatsapp.net",
+      "fromMe": false,
+      "id": "3EB0LID000000000001"
+    },
+    "pushName": "Carlos",
+    "message": {
+      "conversation": "Te escribo desde el otro chat"
+    },
+    "messageType": "conversation",
+    "messageTimestamp": 1796649720,
+    "instanceId": "b7c1e0c2-0000-4000-8000-000000000001",
+    "source": "android"
+  },
+  "destination": "http://host.docker.internal:8090/webhook/w0-573101234567",
+  "date_time": "2026-12-07T10:02:00.000Z",
+  "sender": "573101234567@s.whatsapp.net",
+  "server_url": "http://localhost:8080",
+  "apikey": "redactado"
+}

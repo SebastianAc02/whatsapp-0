@@ -1,0 +1,222 @@
+@import 'tailwindcss';
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-chat: var(--chat);
+    --color-bubble-in: var(--bubble-in);
+    --color-bubble-out: var(--bubble-out);
+    --color-ok: var(--ok);
+    --color-ok-soft: var(--ok-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-bad: var(--bad);
+    --color-bad-soft: var(--bad-soft);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--border, currentColor);
+    }
+}
+
+:root {
+    --background: hsl(0, 0%, 100%);
+    --foreground: hsl(220, 15%, 12%);
+    --card: hsl(0, 0%, 100%);
+    --card-foreground: hsl(220, 15%, 12%);
+    --popover: hsl(0, 0%, 100%);
+    --popover-foreground: hsl(220, 15%, 12%);
+    --primary: hsl(168, 100%, 26%);
+    --primary-foreground: hsl(0, 0%, 100%);
+    --secondary: hsl(210, 14%, 95%);
+    --secondary-foreground: hsl(220, 15%, 16%);
+    --muted: hsl(210, 14%, 96%);
+    --muted-foreground: hsl(220, 9%, 42%);
+    --accent: hsl(210, 14%, 95%);
+    --accent-foreground: hsl(220, 15%, 16%);
+    --destructive: hsl(0, 72%, 51%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(214, 14%, 90%);
+    --input: hsl(214, 14%, 86%);
+    --ring: hsl(168, 100%, 30%);
+    --chart-1: hsl(168, 100%, 30%);
+    --chart-2: hsl(200, 60%, 45%);
+    --chart-3: hsl(220, 15%, 40%);
+    --chart-4: hsl(40, 70%, 55%);
+    --chart-5: hsl(10, 60%, 55%);
+    --radius: 0.5rem;
+    --sidebar-background: hsl(210, 20%, 98%);
+    --sidebar-foreground: hsl(220, 10%, 30%);
+    --sidebar-primary: hsl(168, 100%, 26%);
+    --sidebar-primary-foreground: hsl(0, 0%, 100%);
+    --sidebar-accent: hsl(210, 14%, 93%);
+    --sidebar-accent-foreground: hsl(220, 15%, 16%);
+    --sidebar-border: hsl(214, 14%, 90%);
+    --sidebar-ring: hsl(168, 100%, 30%);
+
+    --chat: hsl(40, 25%, 96%);
+    --bubble-in: hsl(0, 0%, 100%);
+    --bubble-out: hsl(150, 55%, 90%);
+    --ok: hsl(160, 70%, 24%);
+    --ok-soft: hsl(155, 50%, 92%);
+    --warn: hsl(32, 80%, 30%);
+    --warn-soft: hsl(40, 85%, 92%);
+    --bad: hsl(0, 65%, 40%);
+    --bad-soft: hsl(0, 80%, 95%);
+
+    --avatar-1-bg: hsl(168, 45%, 88%);
+    --avatar-1-fg: hsl(168, 60%, 22%);
+    --avatar-2-bg: hsl(200, 60%, 90%);
+    --avatar-2-fg: hsl(200, 60%, 26%);
+    --avatar-3-bg: hsl(230, 55%, 92%);
+    --avatar-3-fg: hsl(230, 40%, 34%);
+    --avatar-4-bg: hsl(270, 45%, 92%);
+    --avatar-4-fg: hsl(270, 35%, 36%);
+    --avatar-5-bg: hsl(330, 50%, 92%);
+    --avatar-5-fg: hsl(330, 40%, 34%);
+    --avatar-6-bg: hsl(12, 65%, 91%);
+    --avatar-6-fg: hsl(12, 50%, 32%);
+    --avatar-7-bg: hsl(40, 70%, 88%);
+    --avatar-7-fg: hsl(35, 60%, 26%);
+    --avatar-8-bg: hsl(90, 35%, 88%);
+    --avatar-8-fg: hsl(95, 35%, 24%);
+}
+
+.dark {
+    --background: hsl(220, 14%, 9%);
+    --foreground: hsl(210, 15%, 92%);
+    --card: hsl(220, 14%, 11%);
+    --card-foreground: hsl(210, 15%, 92%);
+    --popover: hsl(220, 14%, 12%);
+    --popover-foreground: hsl(210, 15%, 92%);
+    --primary: hsl(167, 100%, 36%);
+    --primary-foreground: hsl(220, 20%, 6%);
+    --secondary: hsl(220, 12%, 18%);
+    --secondary-foreground: hsl(210, 15%, 92%);
+    --muted: hsl(220, 12%, 15%);
+    --muted-foreground: hsl(215, 10%, 64%);
+    --accent: hsl(220, 12%, 18%);
+    --accent-foreground: hsl(210, 15%, 92%);
+    --destructive: hsl(0, 70%, 58%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(220, 12%, 20%);
+    --input: hsl(220, 12%, 24%);
+    --ring: hsl(167, 100%, 36%);
+    --chart-1: hsl(167, 100%, 36%);
+    --chart-2: hsl(200, 60%, 55%);
+    --chart-3: hsl(220, 15%, 65%);
+    --chart-4: hsl(40, 70%, 60%);
+    --chart-5: hsl(10, 60%, 60%);
+    --sidebar-background: hsl(220, 14%, 7%);
+    --sidebar-foreground: hsl(215, 12%, 78%);
+    --sidebar-primary: hsl(167, 100%, 36%);
+    --sidebar-primary-foreground: hsl(220, 20%, 6%);
+    --sidebar-accent: hsl(220, 12%, 16%);
+    --sidebar-accent-foreground: hsl(210, 15%, 94%);
+    --sidebar-border: hsl(220, 12%, 16%);
+    --sidebar-ring: hsl(167, 100%, 36%);
+
+    --chat: hsl(220, 14%, 8%);
+    --bubble-in: hsl(220, 12%, 16%);
+    --bubble-out: hsl(168, 55%, 18%);
+    --ok: hsl(160, 60%, 70%);
+    --ok-soft: hsl(165, 45%, 15%);
+    --warn: hsl(40, 85%, 70%);
+    --warn-soft: hsl(35, 45%, 16%);
+    --bad: hsl(0, 80%, 75%);
+    --bad-soft: hsl(0, 40%, 17%);
+
+    --avatar-1-bg: hsl(168, 35%, 22%);
+    --avatar-1-fg: hsl(168, 50%, 80%);
+    --avatar-2-bg: hsl(200, 40%, 22%);
+    --avatar-2-fg: hsl(200, 60%, 82%);
+    --avatar-3-bg: hsl(230, 30%, 26%);
+    --avatar-3-fg: hsl(230, 60%, 86%);
+    --avatar-4-bg: hsl(270, 25%, 26%);
+    --avatar-4-fg: hsl(270, 50%, 86%);
+    --avatar-5-bg: hsl(330, 25%, 25%);
+    --avatar-5-fg: hsl(330, 55%, 86%);
+    --avatar-6-bg: hsl(12, 30%, 24%);
+    --avatar-6-fg: hsl(12, 65%, 84%);
+    --avatar-7-bg: hsl(38, 35%, 22%);
+    --avatar-7-fg: hsl(40, 70%, 78%);
+    --avatar-8-bg: hsl(95, 22%, 22%);
+    --avatar-8-fg: hsl(95, 40%, 78%);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-feature-settings: 'cv11', 'ss01';
+    }
+}

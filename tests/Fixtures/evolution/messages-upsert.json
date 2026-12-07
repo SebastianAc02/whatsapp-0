@@ -1,0 +1,25 @@
+{
+  "event": "messages.upsert",
+  "instance": "w0-573101234567",
+  "data": {
+    "key": {
+      "remoteJid": "573151112233@s.whatsapp.net",
+      "fromMe": false,
+      "id": "3EB0A1B2C3D4E5F60718"
+    },
+    "pushName": "Carlos",
+    "status": "DELIVERY_ACK",
+    "message": {
+      "conversation": "Hola, sí, llámame en 10 minutos"
+    },
+    "messageType": "conversation",
+    "messageTimestamp": 1796649600,
+    "instanceId": "b7c1e0c2-0000-4000-8000-000000000001",
+    "source": "android"
+  },
+  "destination": "http://host.docker.internal:8090/webhook/w0-573101234567",
+  "date_time": "2026-12-07T10:00:00.000Z",
+  "sender": "573101234567@s.whatsapp.net",
+  "server_url": "http://localhost:8080",
+  "apikey": "redactado"
+}
