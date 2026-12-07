@@ -154,6 +154,7 @@ class CampanaController extends Controller
         return [
             'tipo' => $tipo->value,
             'titulo' => $tipo->titulo(),
+            'nombre' => ListaRequest::nombrePorDefecto($tipo),
             'revision' => $revision,
             'plantillas' => Plantilla::where('activa', true)->orderBy('id')->get(['id', 'nombre', 'texto']),
             'sugerida' => $base?->id,

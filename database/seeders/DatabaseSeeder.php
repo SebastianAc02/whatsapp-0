@@ -71,13 +71,13 @@ class DatabaseSeeder extends Seeder
             'regla_id' => $p?->id === $paso3->id ? $reglaLlamadas->id : null, 'enviado_en' => $en, 'id_mensaje' => 'SEED'.$c->id.$en->timestamp,
         ]);
 
-        $toque($carlos, Direccion::Sale, "Carlos, hablando con varios gerentes de ISPs en Pasto me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional y en Nariño.\n¿Te puedo llamar ahora?", $hace(50), Origen::Regla, $paso3);
+        $toque($carlos, Direccion::Sale, "Carlos, hablando con varios gerentes de ISPs me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional.\n¿Te puedo llamar ahora?", $hace(50), Origen::Regla, $paso3);
         $toque($carlos, Direccion::Entra, 'Hola, ¿de qué empresa me hablas?', $hace(49));
         $toque($carlos, Direccion::Sale, 'Te llamo en 5 minutos y te cuento.', $hace(48), Origen::Celular);
         $toque($carlos, Direccion::Entra, 'Dale, quedo pendiente.', $hace(47));
 
         $toque($diana, Direccion::Sale, 'Diana, ¿pudiste revisar lo que hablamos el martes?', $hace(120), Origen::Manual);
-        $toque($diana, Direccion::Sale, "Diana, vi que de pronto ahora no es prioridad para ustedes.\nDejo a Red Andina Telecomunicaciones en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?", $hace(24), Origen::Regla, $ultimo);
+        $toque($diana, Direccion::Sale, "Diana, vi que de pronto ahora no es prioridad para ustedes.\nLos dejo en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?", $hace(24), Origen::Regla, $ultimo);
 
         $toque($ana, Direccion::Sale, 'Ana, Carlos me pasó tu número. ¿Te puedo llamar hoy?', $hace(6), Origen::Manual);
 

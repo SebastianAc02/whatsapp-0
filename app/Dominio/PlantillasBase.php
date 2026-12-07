@@ -15,8 +15,8 @@ class PlantillasBase
 {
     /** clave => [nombre, texto]. La clave de las dos primeras es el evento de su regla. */
     public const TEXTOS = [
-        'dos_llamadas_sin_respuesta' => ['Después de dos llamadas', "{nombre}, hablando con varios gerentes de ISPs en {ciudad} me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional y en {departamento}.\n¿Te puedo llamar ahora?"],
-        'paso_a_on_hold' => ['Paso a on hold', "{nombre}, vi que de pronto ahora no es prioridad para ustedes.\nDejo a {empresa} en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?"],
+        'dos_llamadas_sin_respuesta' => ['Después de dos llamadas', "{nombre}, hablando con varios gerentes de ISPs me salió el nombre de ustedes.\nTrabajo con varios ISPs a nivel nacional.\n¿Te puedo llamar ahora?"],
+        'paso_a_on_hold' => ['Paso a on hold', "{nombre}, vi que de pronto ahora no es prioridad para ustedes.\nLos dejo en mi radar por si más adelante quieren revisar cómo les están pagando sus usuarios.\n¿Te escribo en unos meses?"],
         'pbx_1' => ['PBX texto 1', 'Buenos días, ¿me regalan por favor el número del gerente o de quien maneje el recaudo de {empresa}? Gracias.'],
         'pbx_2' => ['PBX texto 2', 'Hola, ¿con quién puedo hablar sobre los pagos de los usuarios de {empresa}? ¿Me compartes su número?'],
     ];

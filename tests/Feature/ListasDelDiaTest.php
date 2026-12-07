@@ -178,3 +178,27 @@ it('quita los emojis del nombre que trae el CSV', function () {
 
     expect(Contacto::sole()->nombre)->toBe('Duber Pérez');
 });
+
+it('crea la lista con las filas que juntó el asistente y el nombre que escribió el dueño', function () {
+    entrarA($this->espacio)->post('/listas', [
+        'tipo' => 'llamar', 'fuente' => 'filas', 'nombre' => 'Gerentes Nariño',
+        'filas' => [
+            ['telefono' => '+573105551234', 'nombre' => 'Duber Pérez', 'empresa' => 'Red Andina', 'ciudad' => 'Pasto', 'departamento' => 'Nariño'],
+            ['telefono' => '+573105551234', 'nombre' => 'Otra vez'],
+            ['telefono' => '+14155552671', 'nombre' => ''],
+            ['telefono' => '3105551235'],
+        ],
+        'plantilla_a' => '{nombre}, ¿te llamo?',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $c = Campana::latest('id')->firstOrFail();
+    expect($c->nombre)->toBe('Gerentes Nariño')
+        ->and($c->contactos()->count())->toBe(3)
+        ->and($c->rechazadas)->toHaveCount(1)
+        ->and(Contacto::firstWhere('telefono', '573105551234')->cuenta->ciudad)->toBe('Pasto');
+});
+
+it('sin filas no deja crear la lista', function () {
+    entrarA($this->espacio)->post('/listas', ['tipo' => 'llamar', 'fuente' => 'filas', 'filas' => [], 'plantilla_a' => 'Hola'])
+        ->assertSessionHasErrors(['filas' => 'Agrega al menos un número.']);
+});
